@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Politique de Confidentialité — Aman Senior (CNDP Loi 09-08)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.65; max-width: 820px; margin: 2rem auto; padding: 0 1rem; color: #14212a; background: #faf8f5; }
+    .card { background: #fff; border: 1px solid #d5dce2; border-radius: 20px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .ar { direction: rtl; text-align: right; }
+    .warn { background: #fff8e6; border-color: #d97706; }
+    h1, h2 { color: #0f6b63; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Politique de Confidentialité — Aman Senior</h1>
+    <p><strong>Principe fondamental :</strong> <em>« Rassurer vos proches, sans surveillance. »</em></p>
+    <p>Dernière mise à jour : 19 décembre 2026 — Projet académique EMSI 5IIR DDSI.</p>
+  </div>
+
+  <div class="card warn">
+    <h2>Avertissement Non-Médical &amp; Urgences (Section 3.4)</h2>
+    <p>Aman Senior est un outil d'assistance quotidienne et de réassurance familiale. <strong>Il ne s'agit pas d'un dispositif médical</strong> et ne remplace aucun avis médical. Le bouton <strong>SOS Urgent</strong> alerte uniquement vos proches autorisés et <strong>ne contacte pas les services d'urgence</strong> (SAMU 15 / Police 19 / Protection Civile 150).</p>
+  </div>
+
+  <div class="card">
+    <h2>1. Conformité CNDP (Loi 09-08 — Maroc)</h2>
+    <ul>
+      <li><strong>Consentement granulaire :</strong> le Senior contrôle individuellement 7 permissions explicites par proche aidant (toutes désactivées par défaut) et peut révoquer un lien instantanément.</li>
+      <li><strong>Chiffrement :</strong> les mots de passe/PIN sont hachés via <code>Argon2id</code> ; les données de médicaments, rendez-vous et demandes d'aide sont chiffrées au repos via <code>AES-256-GCM</code>.</li>
+      <li><strong>Confidentialité des notifications (RG-5) :</strong> aucun nom de médicament n'apparaît dans les notifications push, SMS, WhatsApp ou e-mails.</li>
+      <li><strong>Rétention &amp; Droits :</strong> purge automatique après 365 jours pour les journaux de notification et confirmations ; export JSON portable (<code>GET /api/v1/users/me/export</code>) et droit à l'oubli / anonymisation (<code>DELETE /api/v1/users/me</code>) accessibles depuis l'application.</li>
+      <li><strong>Administration aveugle (Privacy-Blind) :</strong> le rôle technique <code>ADMIN</code> n'a aucun accès aux données personnelles de santé ou de check-in.</li>
+    </ul>
+  </div>
+
+  <div class="card ar" lang="ar">
+    <h2>سياسة الخصوصية — أمان سينيور (القانون 09-08)</h2>
+    <p><strong>المبدأ الأساسي:</strong> طمأنة أقاربك، بدون مراقبة.</p>
+    <p><strong>تنبيه مهم:</strong> تطبيق أمان سينيور هو أداة للمساعدة اليومية وطمأنة العائلة وليس جهازاً طبياً. زر <strong>SOS</strong> ينبه الأقارب المختارين فقط ولا يتصل بخدمات الإسعاف أو الشرطة أو الوقاية المدنية.</p>
+    <ul>
+      <li>يتحكم المستخدم الكبير في 7 صلاحيات مستقلة لكل قريب (معطلة افتراضياً) مع إمكانية الإلغاء الفوري.</li>
+      <li>تُحفظ كلمات المرور والرموز السرية بـ <code>Argon2id</code>، وتُشفّر بيانات الأدوية والمواعيد بـ <code>AES-256-GCM</code>.</li>
+      <li>لا تظهر أسماء الأدوية أبداً في الإشعارات أو رسائل WhatsApp أو SMS أو البريد الإلكتروني.</li>
+      <li>يُتاح تصدير البيانات بصيغة JSON وطلب حذف الحساب وإخفاء الهوية مباشرة من إعدادات التطبيق.</li>
+    </ul>
+  </div>
+</body>
+</html>
