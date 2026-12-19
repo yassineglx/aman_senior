@@ -31,9 +31,25 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Run Maven Test & ArchUnit Verification
+      - name: Run Maven Test, Zero-Leak Suite, JaCoCo (>=70%) & ArchUnit Verification
         working-directory: backend
         run: mvn -B verify
+      - name: Run Headless Postman/Newman Contract Suite Against Live Spring Boot
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Boot Demo API & Execute Newman Collection
+        run: |
+          cd backend
+          nohup mvn -B spring-boot:run -Dspring-boot.run.profiles=local,demo > /tmp/aman-api.log 2>&1 &
+          API_PID=$!
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8080/actuator/health >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          cd ..
+          npx --yes newman run docs/api/aman-senior.postman_collection.json --env-var baseUrl=http://localhost:8080
+          kill $API_PID || true
 
   flutter-ci:
     name: Unified Flutter Analyze, Tests & Web Build

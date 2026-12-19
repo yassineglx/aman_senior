@@ -280,6 +280,13 @@ class IdentityService {
     @Transactional(readOnly = true)
     Map<String, Object> exportUserData(UUID userId) {
         UserEntity user = loadActiveUser(userId);
+        if (user.getRole() == Role.ADMIN) {
+            throw new DomainException(
+                    HttpStatus.FORBIDDEN,
+                    "ADMIN_PERSONAL_DATA_BLINDNESS",
+                    "Technical ADMIN accounts have zero personal data export"
+            );
+        }
         Map<String, Object> archive = new LinkedHashMap<>();
         archive.put("lawReference", "CNDP 09-08");
         archive.put("exportedAtUtc", timeProvider.now().toString());
