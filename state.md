@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `BE-06`, `FE-01`
+- **Currently Claimable (`READY`):** `FE-01`, `BE-07`, `BE-08`
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -20,7 +20,7 @@
 | `BE-03` | Phase 2 | Backend | Encrypted Meds (V301), Ramadan Dose State Machine, Appointments & ScheduleAccessDeniedTest | `DONE` | `BE-02` | antigravity | `ticket/be-03` |
 | `BE-04` | Phase 2 | Backend | 1-Tap Check-in + 60s Undo (V401), Ramadan Absence Escalation & WellbeingAccessDeniedTest | `DONE` | `BE-02` | antigravity | `ticket/be-04` |
 | `BE-05` | Phase 2 | Backend | Visual Contacts, Help Lifecycle, Urgent SOS (V501) & AssistanceAccessDeniedTest | `DONE` | `BE-02` | antigravity | `ticket/be-05` |
-| `BE-06` | Phase 2 | Backend | Real FCM + SSE + WhatsApp/SMS/Email Alerts, Sole MISSED_DOSE Owner & Masked Overview | `READY` | `BE-03`, `BE-04`, `BE-05` | — | — |
+| `BE-06` | Phase 2 | Backend | Real FCM + SSE + WhatsApp/SMS/Email Alerts, Sole MISSED_DOSE Owner & Masked Overview | `DONE` | `BE-03`, `BE-04`, `BE-05` | antigravity | `ticket/be-06` |
 | `FE-01` | Phase 2 | Frontend | Onboarding, Consent/Disclaimer, Senior PIN Auth & CNDP Settings UI | `READY` | `FE-00`, `DOCS-00`, `UI-00a` | — | — |
 | `FE-02` | Phase 2 | Frontend | Bidirectional Pairing, 4-Step QR Onboard & 7-Toggle Permissions UI | `BLOCKED` | `FE-01`, `DOCS-00`, `UI-00a` | — | — |
 | `FE-03` | Phase 2 | Frontend | Offline Meds Slot, Ramadan 64-Slot Local Alarms, Pill Icons & OEM Device Log | `BLOCKED` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
@@ -28,8 +28,8 @@
 | `FE-05` | Phase 2 | Frontend | Quick Contacts (tel:/wa.me) & Help/SOS Slots UI | `BLOCKED` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
 | `FE-06` | Phase 2 | Frontend | Caregiver Masked Dashboard, Live FCM+SSE Alerts & Real-Phone Closed-App Log (MVP GATE) | `BLOCKED` | `FE-02`, `FE-03`, `FE-04`, `FE-05`, `BE-06`, `UI-00c` | — | — |
 | `REL-01` | Phase 3 | Release | Prod TLS + Daily Backups, CNDP Privacy Policy, Signed AAB & 14-Day Play Closed Test | `BLOCKED` | `BE-06`, `FE-06` | — | — |
-| `BE-07` | Phase 3 | Backend | Caregiver PIN Reset, Pause Mode & LWW Conflict Revisions (+5m Skew Clamp) | `BLOCKED` | `BE-06` | — | — |
-| `BE-08` | Phase 3 | Backend | 7/30d Stats, Mood, Retries, 365-Day Retention Purge & Privacy-Blind Admin API | `BLOCKED` | `BE-06` | — | — |
+| `BE-07` | Phase 3 | Backend | Caregiver PIN Reset, Pause Mode & LWW Conflict Revisions (+5m Skew Clamp) | `READY` | `BE-06` | — | — |
+| `BE-08` | Phase 3 | Backend | 7/30d Stats, Mood, Retries, 365-Day Retention Purge & Privacy-Blind Admin API | `READY` | `BE-06` | — | — |
 | `FE-07` | Phase 3 | Frontend | Offline FR/AR/Darija Voice Assistant, Non-Blocking Mood, Themes & PIN Reset UI | `BLOCKED` | `FE-06`, `BE-07`, `BE-08`, `UI-00b` | — | — |
 | `FE-08` | Phase 3 | Frontend | Multi-Senior, Pause, Conflict Drawer, 98%-Ring Reports & Web/Mobile Admin UI | `BLOCKED` | `FE-06`, `BE-07`, `BE-08`, `UI-00c` | — | — |
 | `QA-01` | Phase 4 | QA / BE | Aggregated Cross-Module Zero-Leak Suite, Newman CI & Dockerized k6 (p95 < 500ms) | `BLOCKED` | `BE-07`, `BE-08` | — | — |
