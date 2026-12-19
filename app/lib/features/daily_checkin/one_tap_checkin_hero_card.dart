@@ -277,6 +277,37 @@ class _OneTapCheckinHeroCardState extends ConsumerState<OneTapCheckinHeroCard> {
                   ),
                 ),
               ],
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  for (final (String moodKey, String emoji, String labelFr, String labelAr) in <(String, String, String, String)>[
+                    ('GOOD', '😊', 'Bien', 'بخير'),
+                    ('NEUTRAL', '😐', 'Moyen', 'متوسط'),
+                    ('TIRED', '😔', 'Fatigué', 'متعب'),
+                  ]) ...<Widget>[
+                    if (moodKey != 'GOOD') const SizedBox(width: 6),
+                    Expanded(
+                      child: ChoiceChip(
+                        key: Key('mood_strip_$moodKey'),
+                        label: Text(
+                          '$emoji ${isAr ? labelAr : labelFr}',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                        ),
+                        selected: today.mood == moodKey,
+                        onSelected: (_) async {
+                          final AuthSessionState s = ref.read(authSessionStateProvider);
+                          if (s.userId == null) return;
+                          final DailyCheckinModel updated = await ref
+                              .read(checkinRepositoryProvider)
+                              .confirmToday(s, s.userId!, mood: moodKey);
+                          if (!mounted) return;
+                          ref.read(todayCheckinStateProvider.notifier).state = updated;
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),
