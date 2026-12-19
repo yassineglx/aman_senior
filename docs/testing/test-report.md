@@ -17,17 +17,19 @@
 | **Flutter Static Analysis** | `flutter analyze` | Strict Dart 3 type/lint analysis across `lib/`, `test/`, `integration_test/` | `No issues found!` | `VERIFIED` |
 | **Flutter WCAG 2.2 AA/AAA, `200%` Scale, RTL & Offline Sync** | `flutter test -j 1` | `Light`/`Dark`/`HighContrast` contrast, `androidTapTargetGuideline` (`>=48dp`/`>=64dp`), `1.0x` & `2.0x` scale in `fr`/`ar`/`ar_MA`, Airplane-mode FIFO outbox sync | `19 / 19` tests passed | `VERIFIED` |
 | **Flutter Production Web Build** | `flutter build web --no-wasm-dry-run` | Release compilation + Material icon tree-shaking (`99.2%` reduction) | `Built build/web` | `VERIFIED` |
-| **Live HTTP End-to-End Smoke Test** | PowerShell REST smoke run against `local,demo` Spring Boot | Arabic-Indic PIN `١٢٣٤`, 1-tap check-in + `204` undo, Khadija medication omission, Youssef full view, `+35m` clock advance, SOS `RG-5` fallbacks, `403` ADMIN block | All 9 live E2E checks passed | `VERIFIED` |
+| **Signed Android Release AAB (`REL-01`)** | `flutter build appbundle --release` + `jarsigner -verify -certs` | Gradle `key.properties` / `AMAN_KEYSTORE_*` PKCS12 signing + core library desugaring (`minSdk 24`, `compileSdk 36`) | Signed `app-release.aab` verified in GitHub Actions Run `50544704352` | `VERIFIED (CI)` |
+| **Dockerized `k6` 50-VU Load Benchmark (`QA-01`)** | `grafana/k6 run infra/k6/load-test.js` (vs PostgreSQL 16 + Spring Boot) | 50 concurrent VUs hitting `/checkins`, `/doses/taken`, `/overview` (`p(95) < 500ms`, `< 1%` errors) | Thresholds passed in GitHub Actions Run `50544704352` | `VERIFIED (CI)` |
+| **Prod Crypto Fail-Fast, Nginx TLS 1.3 & Backup Drill (`REL-01`)** | `docker-compose.prod.yml` + `scripts/verify-backup-restore.sh` | Dev-key startup rejection, `https://localhost/actuator/health` TLS 1.3, daily `pg_dump` & isolated `pg_restore` | All 3 checks passed in GitHub Actions Run `50544704352` | `VERIFIED (CI)` |
+| **Live HTTP End-to-End Smoke Test** | PowerShell REST + Headless Newman (`12` assertions) | Arabic-Indic PIN `١٢٣٤`, 1-tap check-in + `204` undo, Khadija medication omission, Youssef full view, `+35m` clock advance, SOS `RG-5` fallbacks, `403` ADMIN block | Passed locally & via Newman in Run `50544704352` | `VERIFIED` |
 
 ---
 
-## 2. Pending Physical Device, Load & Release Gates (Do Not Fabricate)
+## 2. Pending Physical Device & Google Play Store Gates (Human Action Required)
 
-The following artifacts and scripts are committed and ready in the repository, awaiting execution on physical phones / Docker host / Google Play Console:
+All software, Docker/TLS infrastructure, load tests, and signed AAB builds are verified in CI (`https://github.com/yassineglx/aman_senior/actions/runs/50544704352`). Only the three external hardware/store steps below require human execution:
 
 | Gate | Artifact / Script | Current State | Action Required to Close |
 |---|---|---|---|
-| **Android OEM Offline Alarm Survival (`FE-03`)** | `docs/evidence/FE-03-oem-alarms.md` | `PENDING PHYSICAL DEVICE` | Run release APK in Airplane Mode on Xiaomi/Samsung/Huawei/Oppo and record `< 30s` alarm trigger drift. |
-| **Closed-App Real FCM Safety Wakeup (`FE-06`)** | `docs/evidence/FE-06-real-phone-fcm.md` | `PENDING PHYSICAL DEVICE` | Set `FIREBASE_ENABLED=true` with Firebase service account, force-close caregiver app on real phone, trigger SOS & Level-1 Absence, record lock-screen latency. |
-| **Dockerized `k6` 50-VU Load Benchmark (`QA-01`)** | `infra/k6/load-test.js` | `SCRIPT READY` | Run `docker run --rm -i --network host grafana/k6 run - <infra/k6/load-test.js` on a Docker-enabled host and record `p(95) < 500ms`. |
-| **Prod TLS, Backup Drill & 14-Day Play Closed Test (`REL-01`)** | `docker-compose.prod.yml`, `scripts/verify-backup-restore.sh`, `docs/evidence/REL-01-play-closed-test.md` | `IN_PROGRESS` | Deploy behind TLS, run backup restore drill, sign `app-release.aab`, host `docs/legal/privacy-policy.html`, and complete 14 continuous days (`>= 12` testers) on Google Play Closed Testing. |
+| **Android OEM Offline Alarm Survival (`FE-03`)** | `docs/evidence/FE-03-oem-alarms.md` | `PENDING PHYSICAL DEVICE` | Install release build on Xiaomi/Samsung/Huawei/Oppo, enable Airplane Mode, and record `< 30s` local alarm trigger drift. |
+| **Closed-App Real FCM Safety Wakeup (`FE-06`)** | `docs/evidence/FE-06-real-phone-fcm.md` | `PENDING PHYSICAL DEVICE` | Set `FIREBASE_ENABLED=true` with a Firebase service account, swipe-close the caregiver app on a real phone, trigger SOS & Level-1 Absence, and record lock-screen arrival. |
+| **Public VPS Hosting & 14-Day Google Play Closed Test (`REL-01`)** | `docs/evidence/REL-01-play-closed-test.md` | `IN_PROGRESS` | Host `docs/legal/privacy-policy.html` on public HTTPS, sign `app-release.aab` with your production Play upload keystore, and run 14 continuous days (`>= 12` opted-in testers) on Google Play Console. |

@@ -3,19 +3,17 @@
 > **Status:** `IN_PROGRESS — RELEASE ARTIFACTS READY, AWAITING PROD HOST / KEYSTORE / PLAY CONSOLE LAUNCH`
 > Do NOT mark `REL-01` `DONE` until the 4 live external gates below are completed and verified.
 
-## Ready in Repository
-- [x] `docker-compose.prod.yml` (enforces `SPRING_PROFILES_ACTIVE=prod`, external `APP_FIELD_ENCRYPTION_KEY`, Nginx TLS 1.3, daily `pg_dump` backup container)
-- [x] `infra/nginx/nginx.prod.conf` (HTTPS redirect, TLS 1.2/1.3, SSE unbuffered proxy)
-- [x] `scripts/verify-backup-restore.sh` (isolated PostgreSQL restore verification script)
+## Verified Automatically in GitHub Actions CI (`Run 50544704352`)
+- [x] `docker-compose.prod.yml` refuses startup when `APP_FIELD_ENCRYPTION_KEY` matches the dev default (`EncryptionKeyValidator` fail-fast verified in CI job `155960169335`)
+- [x] `docker-compose.prod.yml` boots cleanly behind **Nginx TLS 1.3** (`https://localhost/actuator/health` -> `UP`) with a 32-byte key
+- [x] `scripts/verify-backup-restore.sh` restores the automated `pg-backup` `pg_dump` archive into an isolated PostgreSQL 16 database and verifies schema & rows
+- [x] `app/android/app/build.gradle.kts` (`key.properties` / `AMAN_KEYSTORE_*` PKCS12 release signing + core library desugaring) builds and signs `app-release.aab` (`jarsigner -verify -certs` verified in CI job `155960169424`)
 - [x] `docs/legal/privacy-policy.html` (bilingual FR/AR CNDP Law 09-08 & Section 3.4 disclaimer)
-- [x] `app/android/key.properties.example` (env/file signing template, never committed with secrets)
 
-## Pending Human / External Gates
-- [ ] Provision VPS/domain + TLS certificate (`fullchain.pem` / `privkey.pem`) and run `docker compose -f docker-compose.prod.yml up -d`
-- [ ] Confirm startup fails when `APP_FIELD_ENCRYPTION_KEY` is blank or dev default, and boots cleanly with a real 32-byte key
-- [ ] Run `./scripts/verify-backup-restore.sh` against a live production dump
-- [ ] Generate upload keystore, configure `app/android/key.properties`, build signed `flutter build appbundle --release`
-- [ ] Host `docs/legal/privacy-policy.html` at a public HTTPS URL
+## Pending Human / External Store Gates
+- [ ] Provision public VPS/domain + Let's Encrypt TLS certificate (`fullchain.pem` / `privkey.pem`) and deploy `docker-compose.prod.yml`
+- [ ] Host `docs/legal/privacy-policy.html` at a public HTTPS URL for Google Play Data Safety
+- [ ] Generate your permanent production upload keystore (`app/android/key.properties`) and build the Play-upload `app-release.aab`
 - [ ] Upload signed AAB to **Google Play Console → Closed Testing** with `≥ 12` opted-in testers and track 14 continuous days
 
 | Day | Date | Active Testers (≥ 12) | Crashes / ANRs | Notes |
