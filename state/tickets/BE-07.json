@@ -13,7 +13,8 @@
     "docs/specs/04-domain-wellbeing-assistance-and-ops.md"
   ],
   "uiReferences": [],
-  "intrinsicStatus": "UNCLAIMED",
-  "owner": null,
-  "branch": null
+  "intrinsicStatus": "IN_PROGRESS",
+  "owner": "antigravity-agent",
+  "branch": "ticket/be-07",
+  "claimedAt": "2026-12-19T19:15:06.378Z"
 }
