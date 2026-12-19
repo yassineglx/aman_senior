@@ -17,7 +17,8 @@
     "docs/design/references/09-senior-contacts-help-request-fr.png",
     "docs/design/references/10-senior-sos-urgent-fr.png"
   ],
-  "intrinsicStatus": "UNCLAIMED",
-  "owner": null,
-  "branch": null
+  "intrinsicStatus": "IN_PROGRESS",
+  "owner": "antigravity-agent",
+  "branch": "ticket/fe-05",
+  "claimedAt": "2026-12-19T18:19:46.050Z"
 }
