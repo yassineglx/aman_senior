@@ -43,3 +43,4 @@
 - `2026-12-19T19:09:26.930Z` — `DONE` — `FE-06` — Caregiver masked overview, notification center, Senior/Caregiver/Admin shell wiring, 4 slot overrides, real-phone FCM evidence template & web build
 - `2026-12-19T19:15:06.378Z` — `CLAIM` — `BE-07` claimed by **antigravity-agent** on `ticket/be-07`
 - `2026-12-19T19:17:19.373Z` — `DONE` — `BE-07` — Caregiver-approved PIN reset w/ token revocation (V203), LWW encrypted conflict revisions w/ +5m skew clamp (V302), Pause validation & ExtensionsAccessDeniedTest
+- `2026-12-19T19:17:23.877Z` — `CLAIM` — `BE-08` claimed by **antigravity-agent** on `ticket/be-08`
