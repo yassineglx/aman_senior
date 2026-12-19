@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aman_senior}
+      POSTGRES_USER: ${POSTGRES_USER:-aman}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
+      TZ: Africa/Casablanca
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aman} -d ${POSTGRES_DB:-aman_senior}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pg-backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aman_senior}
+      POSTGRES_USER: ${POSTGRES_USER:-aman}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          TS=$$(date -u +%Y%m%d_%H%M%S)
+          pg_dump -h postgres -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Fc -f "/backups/aman_senior_$$TS.dump"
+          find /backups -name "aman_senior_*.dump" -mtime +14 -delete
+          sleep 86400
+        done
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-aman_senior}
+      DB_USERNAME: ${POSTGRES_USER:-aman}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
+      # Fail-fast enforced by EncryptionKeyValidator outside dev/demo/test!
+      APP_FIELD_ENCRYPTION_KEY: ${APP_FIELD_ENCRYPTION_KEY:?Set real 32-byte Base64 APP_FIELD_ENCRYPTION_KEY}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set strong 256-bit APP_JWT_SECRET}
+      FIREBASE_ENABLED: ${FIREBASE_ENABLED:-true}
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/firebase-service-account.json
+      MESSAGING_FALLBACK_PROVIDER: ${MESSAGING_FALLBACK_PROVIDER:-twilio_sms}
+      TZ: Africa/Casablanca
+    volumes:
+      - ${FIREBASE_KEY_PATH:-./secrets/firebase-service-account.json}:/secrets/firebase-service-account.json:ro
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${TLS_CERT_DIR:-./infra/tls}:/etc/nginx/tls:ro
+
+volumes:
+  pgdata_prod:
