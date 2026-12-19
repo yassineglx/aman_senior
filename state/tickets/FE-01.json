@@ -18,7 +18,8 @@
     "docs/design/references/01-onboarding-consent-disclaimer-fr.png",
     "docs/design/references/02-senior-pin-qr-login-ar.png"
   ],
-  "intrinsicStatus": "UNCLAIMED",
-  "owner": null,
-  "branch": null
+  "intrinsicStatus": "IN_PROGRESS",
+  "owner": "antigravity",
+  "branch": "ticket/fe-01",
+  "claimedAt": "2026-12-19T17:50:31.675Z"
 }
