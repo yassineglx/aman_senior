@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `UI-00b`, `UI-00c`, `BE-02`, `FE-01`
+- **Currently Claimable (`READY`):** `BE-02`, `FE-01`
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -13,8 +13,8 @@
 | `BE-00` | Phase 1 | Backend | Spring Boot 3.4 Modulith, ArchUnit, Prod Crypto Guard & Ramadan Clock | `DONE` | `INFRA-00` | phase1-bootstrap | `ticket/be-00` |
 | `FE-00` | Phase 1 | Frontend | Unified Flutter App, Theme Tokens, 4 Deep Engines & Slot Shells | `DONE` | — | phase1-bootstrap | `ticket/fe-00` |
 | `UI-00a` | Phase 1 | Design | Batch A Reference PNGs (01, 02, 05) — Unblocks FE-01 & FE-02 (24h SLA) | `DONE` | — | phase1-bootstrap | `ticket/ui-00a` |
-| `UI-00b` | Phase 2 | Design | Batch B Senior Core Reference PNGs (03, 04, 06..11) (24h SLA) | `READY` | `UI-00a` | — | — |
-| `UI-00c` | Phase 2 | Design | Batch C Caregiver & Admin Reference PNGs (12..16) (24h SLA) | `READY` | `UI-00a` | — | — |
+| `UI-00b` | Phase 2 | Design | Batch B Senior Core Reference PNGs (03, 04, 06..11) (24h SLA) | `WAITING_HUMAN_REVIEW` | `UI-00a` | antigravity | `ticket/ui-00b` |
+| `UI-00c` | Phase 2 | Design | Batch C Caregiver & Admin Reference PNGs (12..16) (24h SLA) | `WAITING_HUMAN_REVIEW` | `UI-00a` | antigravity | `ticket/ui-00c` |
 | `BE-01` | Phase 2 | Backend | Identity, Auth, Lockout, Disclaimer, CNDP & IdentityAccessDeniedTest | `DONE` | `BE-00`, `DOCS-00` | antigravity | `ticket/be-01` |
 | `BE-02` | Phase 2 | Backend | Bidirectional Pairing, 7-Toggle+Rank Permissions, Audit & PairingAccessDeniedTest | `READY` | `BE-01` | — | — |
 | `BE-03` | Phase 2 | Backend | Encrypted Meds (V301), Ramadan Dose State Machine, Appointments & ScheduleAccessDeniedTest | `BLOCKED` | `BE-02` | — | — |
