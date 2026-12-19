@@ -22,7 +22,8 @@
     "docs/design/references/13-caregiver-schedule-editor-conflict-fr.png",
     "docs/design/references/14-caregiver-alerts-notification-center-fr.png"
   ],
-  "intrinsicStatus": "UNCLAIMED",
-  "owner": null,
-  "branch": null
+  "intrinsicStatus": "IN_PROGRESS",
+  "owner": "antigravity-agent",
+  "branch": "ticket/fe-06",
+  "claimedAt": "2026-12-19T18:52:40.079Z"
 }
