@@ -1,5 +1,8 @@
+import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/session/notification_stream_client.dart';
 import '../../core/session/session_and_api_engine.dart';
 import '../../design_system/aman_theme.dart';
 import 'caregiver_adherence_report_screen.dart';
@@ -22,11 +25,39 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
   CaregiverSeniorOverview? _overview;
   bool _loading = true;
   String? _error;
+  CancelToken? _sseCancelToken;
+  StreamSubscription<LiveNotificationEvent>? _sseSub;
 
   @override
   void initState() {
     super.initState();
     _loadSeniors();
+    _connectLiveAlerts();
+  }
+
+  @override
+  void dispose() {
+    _sseCancelToken?.cancel();
+    _sseSub?.cancel();
+    super.dispose();
+  }
+
+  void _connectLiveAlerts() {
+    final AuthSessionState session = ref.read(authSessionStateProvider);
+    if (!session.isAuthenticated || session.accessToken == null) return;
+    _sseCancelToken = CancelToken();
+    _sseSub = ref
+        .read(notificationStreamClientProvider)
+        .subscribe(session, cancelToken: _sseCancelToken)
+        .listen((LiveNotificationEvent event) {
+      if (!mounted || event.eventName != 'notification') return;
+      final String? seniorId = _selectedSeniorId;
+      if (seniorId != null) {
+        unawaited(_loadOverview(seniorId));
+      }
+      final String title = event.data['title'] as String? ?? 'Alerte reçue';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('🔔 $title')));
+    });
   }
 
   Future<void> _loadSeniors() async {

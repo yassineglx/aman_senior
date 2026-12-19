@@ -90,6 +90,7 @@ class ProfileCndpSettingsScreen extends ConsumerWidget {
                   destructive: false,
                 );
                 if (ok) {
+                  await ref.read(sessionAndApiEngineProvider).logout(session);
                   ref.read(authSessionStateProvider.notifier).state = const AuthSessionState.unauthenticated();
                   if (context.mounted) Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
                 }

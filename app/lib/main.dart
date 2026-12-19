@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/session/session_and_api_engine.dart';
+import 'core/storage_sync/sync_and_storage_engine.dart';
 import 'core/voice_a11y/voice_and_a11y_engine.dart';
 import 'design_system/aman_theme.dart';
 import 'design_system/non_medical_disclaimer_card.dart';
@@ -33,11 +35,61 @@ void main() {
   );
 }
 
-class AmanSeniorApp extends ConsumerWidget {
+class AmanSeniorApp extends ConsumerStatefulWidget {
   const AmanSeniorApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AmanSeniorApp> createState() => _AmanSeniorAppState();
+}
+
+class _AmanSeniorAppState extends ConsumerState<AmanSeniorApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_bootstrapSessionAndSync());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_flushOfflineOutbox());
+    }
+  }
+
+  Future<void> _bootstrapSessionAndSync() async {
+    final AuthSessionState current = ref.read(authSessionStateProvider);
+    if (!current.isAuthenticated) {
+      final AuthSessionState? restored =
+          await ref.read(sessionAndApiEngineProvider).restoreSession();
+      if (mounted && restored != null && restored.isAuthenticated) {
+        ref.read(authSessionStateProvider.notifier).state = restored;
+      }
+    }
+    await _flushOfflineOutbox();
+  }
+
+  Future<void> _flushOfflineOutbox() async {
+    final AuthSessionState session = ref.read(authSessionStateProvider);
+    if (!session.isAuthenticated || session.accessToken == null) return;
+    try {
+      await ref.read(syncAndStorageEngineProvider).flushPendingMutations(
+            ref.read(sessionAndApiEngineProvider).dio,
+            session.accessToken,
+          );
+    } catch (_) {
+      // Offline or test stub: retry on next resume.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final A11yPreferencesState prefs = ref.watch(a11yPreferencesProvider);
     final AuthSessionState session = ref.watch(authSessionStateProvider);
 

@@ -28,4 +28,11 @@ app:
     jwt-secret: ${APP_JWT_SECRET:DEV_ONLY_JWT_HMAC_SECRET_KEY_MINIMUM_32_BYTES_LONG}
   notifications:
     firebase-enabled: ${FIREBASE_ENABLED:false}
+    fcm-project-id: ${FCM_PROJECT_ID:}
+    fcm-oauth-token: ${FCM_OAUTH_TOKEN:}
     fallback-provider: ${MESSAGING_FALLBACK_PROVIDER:mock}
+    whatsapp-phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    whatsapp-access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
+    twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
+    twilio-from-number: ${TWILIO_FROM_NUMBER:}

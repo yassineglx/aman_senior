@@ -8,7 +8,6 @@ import ma.emsi.amansenior.schedule.ScheduleModifiedByCaregiverEvent;
 import ma.emsi.amansenior.shared.CarePermission;
 import ma.emsi.amansenior.shared.TimeProvider;
 import ma.emsi.amansenior.wellbeing.EscalationStepTriggeredEvent;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -23,26 +22,23 @@ import java.util.UUID;
 class DomainAlertNotificationListener {
 
     private final NotificationRepository notificationRepository;
-    private final OutboundFallbackRepository fallbackRepository;
+    private final CriticalFallbackDispatcher fallbackDispatcher;
     private final IdentityFacade identityFacade;
     private final SseAndFcmPushHub pushHub;
     private final TimeProvider timeProvider;
-    private final String fallbackProvider;
 
     DomainAlertNotificationListener(
             NotificationRepository notificationRepository,
-            OutboundFallbackRepository fallbackRepository,
+            CriticalFallbackDispatcher fallbackDispatcher,
             IdentityFacade identityFacade,
             SseAndFcmPushHub pushHub,
-            TimeProvider timeProvider,
-            @Value("${app.notifications.fallback-provider:mock}") String fallbackProvider
+            TimeProvider timeProvider
     ) {
         this.notificationRepository = notificationRepository;
-        this.fallbackRepository = fallbackRepository;
+        this.fallbackDispatcher = fallbackDispatcher;
         this.identityFacade = identityFacade;
         this.pushHub = pushHub;
         this.timeProvider = timeProvider;
-        this.fallbackProvider = fallbackProvider;
     }
 
     @EventListener
@@ -148,13 +144,7 @@ class DomainAlertNotificationListener {
         pushHub.push(recipientId, n);
 
         if (sendCriticalFallbacks) {
-            String status = "mock".equalsIgnoreCase(fallbackProvider) ? "SIMULATED_SENT" : "QUEUED_PROVIDER";
-            for (String channel : List.of("WHATSAPP", "SMS", "EMAIL")) {
-                fallbackRepository.save(new OutboundFallbackMessageEntity(
-                        UUID.randomUUID(), n.getId(), channel, "recipient:" + recipientId,
-                        safeTitle + " — " + safeBody, status, now
-                ));
-            }
+            fallbackDispatcher.dispatchAll(n, now);
         }
     }
 }

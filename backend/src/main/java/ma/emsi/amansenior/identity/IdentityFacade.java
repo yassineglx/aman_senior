@@ -26,6 +26,11 @@ public interface IdentityFacade {
 
     TechnicalAccountSummaryDto updateAccountStatus(UUID actorId, UUID targetUserId, String status, String reason);
 
+    UserContactInfoDto getUserContactInfo(UUID userId);
+
+    record UserContactInfoDto(UUID id, String fullName, String email, String phone, String preferredLocale) {
+    }
+
     record TechnicalAccountSummaryDto(
             UUID id,
             String role,

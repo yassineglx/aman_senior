@@ -29,6 +29,12 @@ test('serve-web serves SPA files and reverse-proxies /api/v1/* and /actuator/hea
     const html = await htmlRes.text();
     assert.match(html, /Aman Senior/);
 
+    const simRes = await fetch(`http://127.0.0.1:${webPort}/sim`);
+    assert.equal(simRes.status, 200);
+    const simHtml = await simRes.text();
+    assert.match(simHtml, /Simulateur Téléphone/);
+    assert.match(simHtml, /iframe/);
+
     const healthRes = await fetch(`http://127.0.0.1:${webPort}/actuator/health`);
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();

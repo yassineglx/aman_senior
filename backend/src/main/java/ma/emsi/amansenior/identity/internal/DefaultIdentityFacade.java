@@ -134,6 +134,16 @@ class DefaultIdentityFacade implements IdentityFacade {
 
     @Override
     @Transactional(readOnly = true)
+    public UserContactInfoDto getUserContactInfo(UUID userId) {
+        return userRepository.findById(userId)
+                .map(u -> new UserContactInfoDto(
+                        u.getId(), u.getFullName(), u.getEmail(), u.getPhone(), u.getPreferredLocale()
+                ))
+                .orElse(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<TechnicalAccountSummaryDto> listTechnicalAccountSummaries(String roleFilter, String statusFilter, String query) {
         String q = query == null ? "" : query.trim().toLowerCase();
         return userRepository.findAll().stream()

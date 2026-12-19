@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/alarms/local_alarm_engine.dart';
 import '../../core/session/session_and_api_engine.dart';
+import '../../core/storage_sync/sync_and_storage_engine.dart';
 import '../../core/voice_a11y/voice_and_a11y_engine.dart';
 import '../../design_system/aman_theme.dart';
 import '../../design_system/medication_form_icon.dart';
@@ -47,6 +49,29 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
         _nextMed = med;
         _nextDose = dose;
       });
+      unawaited(
+        ref.read(syncAndStorageEngineProvider).flushPendingMutations(
+              ref.read(sessionAndApiEngineProvider).dio,
+              session.accessToken,
+            ),
+      );
+      final List<LocalReminderSlot> slots = snap.doses
+          .where((DoseEventModel d) => !d.isTaken)
+          .map((DoseEventModel d) {
+            final MedicationModel? owner = snap.medications
+                .cast<MedicationModel?>()
+                .firstWhere((MedicationModel? m) => m?.id == d.medicationId, orElse: () => null);
+            return LocalReminderSlot(
+              slotId: d.id,
+              scheduledAtUtc: d.scheduledAtUtc,
+              kind: LocalReminderKind.medicationOrAppointment,
+              title: owner == null ? 'Prise programmée' : '${owner.name} ${owner.dosageNote ?? ''}'.trim(),
+            );
+          })
+          .toList();
+      if (slots.isNotEmpty) {
+        unawaited(ref.read(localAlarmEngineProvider).reconcileRollingSchedule(slots));
+      }
     } catch (_) {
       // Offline resilient: card stays clean and navigable.
     }

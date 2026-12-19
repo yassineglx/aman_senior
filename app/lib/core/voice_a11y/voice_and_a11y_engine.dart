@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../../design_system/aman_theme.dart';
 
 enum SeniorVoiceIntentType { nextMedication, confirmCheckin, openHelp, callContact, unknown }
@@ -34,16 +37,82 @@ class A11yPreferencesState {
   }
 }
 
-/// Deep Engine 4: VoiceAndA11yEngine (offline TTS/STT intent contract + locale/theme/200% font scale).
+/// Deep Engine 4: VoiceAndA11yEngine
+/// - Real offline FlutterTts (ar-MA -> ar-SA -> fr-FR fallback)
+/// - Real SpeechToText live microphone capture with graceful fallback
+/// - Deterministic FR/AR/Darija 4-intent parser + WCAG 200% scaling state
 abstract interface class VoiceAndA11yEngine {
   Future<void> speakReminder(String text, {required Locale locale});
+  Future<bool> startListening({
+    required Locale locale,
+    required void Function(String recognizedWords, bool isFinal) onResult,
+  });
+  Future<void> stopListening();
   SeniorVoiceIntent parseUtterance(String utterance);
 }
 
 class DefaultVoiceAndA11yEngine implements VoiceAndA11yEngine {
+  final FlutterTts _tts = FlutterTts();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _speechReady = false;
+
   @override
   Future<void> speakReminder(String text, {required Locale locale}) async {
-    // Wired to flutter_tts in FE-07 with ar_MA -> ar_SA -> fr_FR fallback.
+    try {
+      await _tts.stop().timeout(const Duration(milliseconds: 500));
+      final List<String> candidates = locale.languageCode == 'ar'
+          ? <String>['ar-MA', 'ar-SA', 'ar', 'fr-FR']
+          : <String>['fr-FR', 'fr'];
+      for (final String tag in candidates) {
+        try {
+          await _tts.setLanguage(tag).timeout(const Duration(milliseconds: 500));
+          break;
+        } catch (_) {
+          continue;
+        }
+      }
+      await _tts.setSpeechRate(0.45).timeout(const Duration(milliseconds: 500));
+      await _tts.setPitch(1.0).timeout(const Duration(milliseconds: 500));
+      await _tts.speak(text).timeout(const Duration(seconds: 2));
+    } catch (_) {
+      // Safe no-op in headless widget tests or devices lacking TTS engines.
+    }
+  }
+
+  @override
+  Future<bool> startListening({
+    required Locale locale,
+    required void Function(String recognizedWords, bool isFinal) onResult,
+  }) async {
+    try {
+      if (!_speechReady) {
+        _speechReady = await _speech.initialize();
+      }
+      if (!_speechReady) return false;
+      final String localeId = locale.toString() == 'ar_MA'
+          ? 'ar_MA'
+          : (locale.languageCode == 'ar' ? 'ar_SA' : 'fr_FR');
+      await _speech.listen(
+        localeId: localeId,
+        listenFor: const Duration(seconds: 10),
+        pauseFor: const Duration(seconds: 3),
+        onResult: (SpeechRecognitionResult result) {
+          onResult(result.recognizedWords, result.finalResult);
+        },
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> stopListening() async {
+    try {
+      await _speech.stop();
+    } catch (_) {
+      // Safe fallback.
+    }
   }
 
   @override

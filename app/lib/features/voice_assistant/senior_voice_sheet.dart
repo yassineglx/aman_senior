@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/session/session_and_api_engine.dart';
@@ -20,11 +21,65 @@ class _SeniorVoiceSheetState extends ConsumerState<SeniorVoiceSheet> {
   String _heardText = '';
   String _replyText = '';
   SeniorVoiceIntent? _lastIntent;
+  bool _listening = false;
+  String? _micNotice;
+  late final VoiceAndA11yEngine _voiceEngine;
+
+  @override
+  void initState() {
+    super.initState();
+    _voiceEngine = ref.read(voiceA11yEngineProvider);
+  }
 
   @override
   void dispose() {
+    if (_listening) {
+      unawaited(_voiceEngine.stopListening());
+    }
     _inputController.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleLiveListening(String fallbackPrompt) async {
+    final VoiceAndA11yEngine engine = ref.read(voiceA11yEngineProvider);
+    final Locale locale = ref.read(a11yPreferencesProvider).locale;
+    final bool isAr = locale.languageCode == 'ar';
+    if (_listening) {
+      await engine.stopListening();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    setState(() {
+      _listening = true;
+      _micNotice = null;
+    });
+    final bool started = await engine.startListening(
+      locale: locale,
+      onResult: (String words, bool isFinal) {
+        if (!mounted) return;
+        setState(() {
+          _inputController.text = words;
+          _heardText = words;
+        });
+        if (isFinal && words.trim().isNotEmpty) {
+          setState(() => _listening = false);
+          _processUtterance(words);
+        }
+      },
+    );
+    if (!started && mounted) {
+      setState(() {
+        _listening = false;
+        _micNotice = isAr
+            ? 'الميكروفون غير متاح هنا — جرّب العبارات السريعة أو اكتب طلبك.'
+            : 'Micro indisponible ici — utilisez les boutons rapides ou saisissez votre phrase.';
+      });
+      if (_inputController.text.trim().isNotEmpty) {
+        await _processUtterance(_inputController.text);
+      } else {
+        await _processUtterance(fallbackPrompt);
+      }
+    }
   }
 
   Future<void> _processUtterance(String utterance) async {
@@ -72,7 +127,6 @@ class _SeniorVoiceSheetState extends ConsumerState<SeniorVoiceSheet> {
             : "Commande non reconnue. Essayez : « Quel est mon prochain médicament ? »";
     }
 
-    await engine.speakReminder(reply, locale: locale);
     if (!mounted) return;
     setState(() {
       _heardText = text;
@@ -80,6 +134,7 @@ class _SeniorVoiceSheetState extends ConsumerState<SeniorVoiceSheet> {
       _lastIntent = intent;
       _inputController.text = text;
     });
+    unawaited(engine.speakReminder(reply, locale: locale));
   }
 
   @override
@@ -113,7 +168,7 @@ class _SeniorVoiceSheetState extends ConsumerState<SeniorVoiceSheet> {
             child: InkWell(
               key: const Key('voice_mic_circle'),
               borderRadius: BorderRadius.circular(999),
-              onTap: () => _processUtterance(
+              onTap: () => _toggleLiveListening(
                 _inputController.text.isEmpty ? quickPrompts.first : _inputController.text,
               ),
               child: Container(
@@ -121,22 +176,33 @@ class _SeniorVoiceSheetState extends ConsumerState<SeniorVoiceSheet> {
                 height: 112,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AmanPalette.light.brandPrimary,
+                  color: _listening ? AmanPalette.light.urgentSosRed : AmanPalette.light.brandPrimary,
                   border: Border.all(
-                    color: AmanPalette.light.brandPrimary.withValues(alpha: 0.25),
+                    color: (_listening ? AmanPalette.light.urgentSosRed : AmanPalette.light.brandPrimary)
+                        .withValues(alpha: 0.25),
                     width: 12,
                   ),
                 ),
-                child: const Icon(Icons.mic_rounded, color: Colors.white, size: 52),
+                child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, color: Colors.white, size: 52),
               ),
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            isAr ? 'كنسمع ليك...' : 'Je vous écoute...',
+            _listening
+                ? (isAr ? 'جاري الاستماع...' : 'Écoute en cours...')
+                : (isAr ? 'كنسمع ليك...' : 'Je vous écoute...'),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
           ),
+          if (_micNotice != null) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              _micNotice!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AmanPalette.light.warningAmber, fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ],
           const SizedBox(height: 14),
           TextField(
             key: const Key('voice_utterance_input'),

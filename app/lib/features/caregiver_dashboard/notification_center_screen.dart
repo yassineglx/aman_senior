@@ -1,5 +1,8 @@
+import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/session/notification_stream_client.dart';
 import '../../core/session/session_and_api_engine.dart';
 import '../../design_system/aman_theme.dart';
 import 'caregiver_repository.dart';
@@ -16,11 +19,48 @@ class _NotificationCenterScreenState extends ConsumerState<NotificationCenterScr
   List<NotificationItemModel> _items = <NotificationItemModel>[];
   String _filter = 'ALL';
   bool _loading = true;
+  bool _liveConnected = false;
+  CancelToken? _sseCancelToken;
+  StreamSubscription<LiveNotificationEvent>? _sseSub;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _connectLiveStream();
+  }
+
+  @override
+  void dispose() {
+    _sseCancelToken?.cancel();
+    _sseSub?.cancel();
+    super.dispose();
+  }
+
+  void _connectLiveStream() {
+    final AuthSessionState session = ref.read(authSessionStateProvider);
+    if (!session.isAuthenticated || session.accessToken == null) return;
+    _sseCancelToken = CancelToken();
+    _sseSub = ref
+        .read(notificationStreamClientProvider)
+        .subscribe(session, cancelToken: _sseCancelToken)
+        .listen(
+      (LiveNotificationEvent event) {
+        if (!mounted) return;
+        if (event.eventName == 'connected') {
+          setState(() => _liveConnected = true);
+        } else if (event.eventName == 'notification') {
+          unawaited(_load());
+          final String title = event.data['title'] as String? ?? 'Alerte';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('🔔 $title')),
+          );
+        }
+      },
+      onDone: () {
+        if (mounted) setState(() => _liveConnected = false);
+      },
+    );
   }
 
   Future<void> _load() async {
@@ -86,7 +126,8 @@ class _NotificationCenterScreenState extends ConsumerState<NotificationCenterScr
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
                       Text(
-                        "Centre d'alertes (${_items.where((NotificationItemModel i) => i.isUnread).length})",
+                        "Centre d'alertes (${_items.where((NotificationItemModel i) => i.isUnread).length})"
+                        "${_liveConnected ? ' • Live ●' : ''}",
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 22,

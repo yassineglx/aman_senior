@@ -274,12 +274,27 @@ function killPidTree(pid) {
   }
 }
 
+function getLanIpv4() {
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const info of nets[name] || []) {
+      if (info.family === 'IPv4' && !info.internal) return info.address;
+    }
+  }
+  return null;
+}
+
 function printBanner({ mode, apiPort, webPort, webUrl, apiUrl, backendLog, webLog }) {
+  const lanIp = getLanIpv4();
   console.log('');
   console.log('====================================================================');
   console.log('  Aman Senior is RUNNING and ready for every user!');
   console.log('====================================================================');
   console.log(`  App Web URL    : ${webUrl}`);
+  console.log(`  Phone Simulator: ${webUrl}/sim   (Senior + Caregiver side-by-side)`);
+  if (lanIp) {
+    console.log(`  Real Phone LAN : http://${lanIp}:${webPort}   (open on same Wi-Fi!)`);
+  }
   console.log(`  Backend API    : ${apiUrl}   (mode: ${mode})`);
   console.log(`  Health Check   : ${webUrl}/actuator/health`);
   if (mode === 'local' || mode === 'docker') {
