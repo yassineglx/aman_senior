@@ -8,6 +8,7 @@ import '../../design_system/aman_theme.dart';
 import '../../design_system/senior_action_card_button.dart';
 import '../../design_system/senior_scaffold.dart';
 import 'senior_pin_reset_screen.dart';
+import 'senior_qr_onboard_screen.dart';
 
 class SeniorPinAuthScreen extends ConsumerStatefulWidget {
   const SeniorPinAuthScreen({super.key});
@@ -181,6 +182,19 @@ class _SeniorPinAuthScreenState extends ConsumerState<SeniorPinAuthScreen> {
               ),
             ),
             const SizedBox(height: 6),
+            TextButton.icon(
+              key: const Key('qr_onboard_button'),
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SeniorQrOnboardScreen()),
+                );
+              },
+              icon: const Icon(Icons.qr_code_2_rounded),
+              label: Text(
+                isAr ? 'تسجيل جديد برمز القريب (QR)' : "Nouveau Senior ? Code / QR d'un proche",
+              ),
+            ),
             TextButton.icon(
               key: const Key('forgot_pin_button'),
               onPressed: () {
