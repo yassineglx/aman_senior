@@ -22,8 +22,9 @@
     "docs/design/references/13-caregiver-schedule-editor-conflict-fr.png",
     "docs/design/references/14-caregiver-alerts-notification-center-fr.png"
   ],
-  "intrinsicStatus": "IN_PROGRESS",
+  "intrinsicStatus": "DONE",
   "owner": "antigravity-agent",
   "branch": "ticket/fe-06",
-  "claimedAt": "2026-12-19T18:52:40.079Z"
+  "claimedAt": "2026-12-19T18:52:40.079Z",
+  "completedAt": "2026-12-19T19:09:26.930Z"
 }

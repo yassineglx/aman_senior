@@ -7,14 +7,30 @@ import 'design_system/aman_theme.dart';
 import 'design_system/non_medical_disclaimer_card.dart';
 import 'design_system/senior_action_card_button.dart';
 import 'design_system/senior_scaffold.dart';
+import 'features/assistance_sos/assistance_bar_slot.dart';
+import 'features/assistance_sos/quick_contacts_slot.dart';
+import 'features/daily_checkin/one_tap_checkin_hero_card.dart';
+import 'features/medications_doses/next_medication_slot.dart';
 import 'features/onboarding_auth/welcome_role_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'shells/admin_shell.dart';
 import 'shells/caregiver_shell.dart';
+import 'shells/senior_home_slots.dart';
 import 'shells/senior_shell.dart';
 
 void main() {
-  runApp(const ProviderScope(child: AmanSeniorApp()));
+  runApp(
+    ProviderScope(
+      overrides: <Override>[
+        nextMedicationSlotProvider.overrideWithValue((_) => const NextMedicationSlotCard()),
+        dailyCheckinSlotProvider.overrideWithValue((_) => const OneTapCheckinHeroCard()),
+        quickContactsSlotProvider.overrideWithValue((_) => const QuickContactsSlotCard()),
+        assistanceAndVoiceBarSlotProvider
+            .overrideWithValue((_) => const AssistanceAndVoiceBarSlot()),
+      ],
+      child: const AmanSeniorApp(),
+    ),
+  );
 }
 
 class AmanSeniorApp extends ConsumerWidget {
