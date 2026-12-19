@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `BE-05`, `FE-01`
+- **Currently Claimable (`READY`):** `BE-06`, `FE-01`
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -19,8 +19,8 @@
 | `BE-02` | Phase 2 | Backend | Bidirectional Pairing, 7-Toggle+Rank Permissions, Audit & PairingAccessDeniedTest | `DONE` | `BE-01` | antigravity | `ticket/be-02` |
 | `BE-03` | Phase 2 | Backend | Encrypted Meds (V301), Ramadan Dose State Machine, Appointments & ScheduleAccessDeniedTest | `DONE` | `BE-02` | antigravity | `ticket/be-03` |
 | `BE-04` | Phase 2 | Backend | 1-Tap Check-in + 60s Undo (V401), Ramadan Absence Escalation & WellbeingAccessDeniedTest | `DONE` | `BE-02` | antigravity | `ticket/be-04` |
-| `BE-05` | Phase 2 | Backend | Visual Contacts, Help Lifecycle, Urgent SOS (V501) & AssistanceAccessDeniedTest | `READY` | `BE-02` | — | — |
-| `BE-06` | Phase 2 | Backend | Real FCM + SSE + WhatsApp/SMS/Email Alerts, Sole MISSED_DOSE Owner & Masked Overview | `BLOCKED` | `BE-03`, `BE-04`, `BE-05` | — | — |
+| `BE-05` | Phase 2 | Backend | Visual Contacts, Help Lifecycle, Urgent SOS (V501) & AssistanceAccessDeniedTest | `DONE` | `BE-02` | antigravity | `ticket/be-05` |
+| `BE-06` | Phase 2 | Backend | Real FCM + SSE + WhatsApp/SMS/Email Alerts, Sole MISSED_DOSE Owner & Masked Overview | `READY` | `BE-03`, `BE-04`, `BE-05` | — | — |
 | `FE-01` | Phase 2 | Frontend | Onboarding, Consent/Disclaimer, Senior PIN Auth & CNDP Settings UI | `READY` | `FE-00`, `DOCS-00`, `UI-00a` | — | — |
 | `FE-02` | Phase 2 | Frontend | Bidirectional Pairing, 4-Step QR Onboard & 7-Toggle Permissions UI | `BLOCKED` | `FE-01`, `DOCS-00`, `UI-00a` | — | — |
 | `FE-03` | Phase 2 | Frontend | Offline Meds Slot, Ramadan 64-Slot Local Alarms, Pill Icons & OEM Device Log | `BLOCKED` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
