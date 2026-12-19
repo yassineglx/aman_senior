@@ -1,0 +1,19 @@
+{
+  "order": 22,
+  "id": "BE-08",
+  "phase": "Phase 3",
+  "stack": "Backend",
+  "title": "7/30d Stats, Mood, Retries, 365-Day Retention Purge & Privacy-Blind Admin API",
+  "blockedBy": [
+    "BE-06"
+  ],
+  "specReading": [
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

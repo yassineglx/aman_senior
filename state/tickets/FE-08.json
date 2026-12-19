@@ -1,0 +1,26 @@
+{
+  "order": 24,
+  "id": "FE-08",
+  "phase": "Phase 3",
+  "stack": "Frontend",
+  "title": "Multi-Senior, Pause, Conflict Drawer, 98%-Ring Reports & Web/Mobile Admin UI",
+  "blockedBy": [
+    "FE-06",
+    "BE-07",
+    "BE-08",
+    "UI-00c"
+  ],
+  "specReading": [
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md",
+    "docs/specs/05-ui-design-system-and-a11y.md"
+  ],
+  "uiReferences": [
+    "docs/design/references/12-caregiver-multi-senior-overview-fr.png",
+    "docs/design/references/15-caregiver-stats-adherence-dark-fr.png",
+    "docs/design/references/16-admin-console-web-fr.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

@@ -1,0 +1,19 @@
+{
+  "order": 6,
+  "id": "UI-00b",
+  "phase": "Phase 2",
+  "stack": "Design",
+  "title": "Batch B Senior Core Reference PNGs (03, 04, 06..11) (24h SLA)",
+  "blockedBy": [
+    "UI-00a"
+  ],
+  "specReading": [
+    "docs/specs/05-ui-design-system-and-a11y.md"
+  ],
+  "uiReferences": [
+    "docs/design/references/01-onboarding-consent-disclaimer-fr.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

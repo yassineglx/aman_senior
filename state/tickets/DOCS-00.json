@@ -1,0 +1,19 @@
+{
+  "order": 1,
+  "id": "DOCS-00",
+  "phase": "Phase 1",
+  "stack": "Docs/API",
+  "title": "Supervisor UML, MCD/MLD, OpenAPI 3.1 Contract & :8081 Mock Server",
+  "blockedBy": [],
+  "specReading": [
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "DONE",
+  "owner": "phase1-bootstrap",
+  "branch": "ticket/docs-00",
+  "claimedAt": "2026-12-19T14:35:12.859Z",
+  "completedAt": "2026-12-19T14:35:12.927Z"
+}

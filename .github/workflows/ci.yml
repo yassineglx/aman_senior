@@ -1,0 +1,54 @@
+name: Aman Senior CI Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  state-and-openapi-check:
+    name: State CLI & OpenAPI Mock Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run State CLI & OpenAPI Mock Server Tests
+        run: |
+          node --test scripts/state.test.mjs
+          node --test scripts/mock-api-server.test.mjs
+          node scripts/state.mjs status
+
+  backend-ci:
+    name: Backend Spring Modulith, Security & Ramadan Tests (Java 21)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run Maven Test & ArchUnit Verification
+        working-directory: backend
+        run: mvn -B verify
+
+  flutter-ci:
+    name: Unified Flutter Analyze, Tests & Web Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install Dependencies, Analyze, Test & Build Web
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter analyze
+          flutter test
+          flutter build web --no-wasm-dry-run

@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/session/session_and_api_engine.dart';
+import 'core/voice_a11y/voice_and_a11y_engine.dart';
+import 'design_system/aman_theme.dart';
+import 'l10n/app_localizations.dart';
+import 'shells/admin_shell.dart';
+import 'shells/caregiver_shell.dart';
+import 'shells/senior_shell.dart';
+
+void main() {
+  runApp(const ProviderScope(child: AmanSeniorApp()));
+}
+
+class AmanSeniorApp extends ConsumerWidget {
+  const AmanSeniorApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final A11yPreferencesState prefs = ref.watch(a11yPreferencesProvider);
+    final AuthSessionState session = ref.watch(authSessionStateProvider);
+
+    final Widget home = switch (session.role) {
+      AppUserRole.proche => const CaregiverShell(),
+      AppUserRole.admin => const AdminConsoleShell(),
+      AppUserRole.senior || null => const SeniorShell(),
+    };
+
+    return MaterialApp(
+      title: 'Aman Senior',
+      debugShowCheckedModeBanner: false,
+      locale: prefs.locale,
+      supportedLocales: const <Locale>[
+        Locale('fr'),
+        Locale('ar'),
+        Locale('ar', 'MA'),
+      ],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: AmanTheme.build(prefs.themeVariant, locale: prefs.locale),
+      builder: (BuildContext context, Widget? child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(prefs.fontScale),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: home,
+    );
+  }
+}

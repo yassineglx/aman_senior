@@ -1,0 +1,18 @@
+{
+  "order": 25,
+  "id": "QA-01",
+  "phase": "Phase 4",
+  "stack": "QA / BE",
+  "title": "Aggregated Cross-Module Zero-Leak Suite, Newman CI & Dockerized k6 (p95 < 500ms)",
+  "blockedBy": [
+    "BE-07",
+    "BE-08"
+  ],
+  "specReading": [
+    "docs/specs/06-testing-demo-and-pfa-deliverables.md"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

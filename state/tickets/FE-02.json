@@ -1,0 +1,24 @@
+{
+  "order": 15,
+  "id": "FE-02",
+  "phase": "Phase 2",
+  "stack": "Frontend",
+  "title": "Bidirectional Pairing, 4-Step QR Onboard & 7-Toggle Permissions UI",
+  "blockedBy": [
+    "FE-01",
+    "DOCS-00",
+    "UI-00a"
+  ],
+  "specReading": [
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/specs/05-ui-design-system-and-a11y.md",
+    "docs/api/openapi.yaml"
+  ],
+  "uiReferences": [
+    "docs/design/references/02-senior-pin-qr-login-ar.png",
+    "docs/design/references/05-senior-pairing-permissions-fr.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

@@ -1,0 +1,10 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Aman Senior",
+  "dignityTagline": "Rassurer vos proches, sans surveillance.",
+  "homeButton": "Accueil",
+  "imOkayOneTap": "Je vais bien",
+  "undoAction": "Annuler (10s)",
+  "nonMedicalDisclaimer": "Outil d'assistance quotidienne — le bouton SOS prévient vos proches choisis et ne contacte pas les services d'urgence.",
+  "maskedSectionNotice": "Non partagé — respect de l'espace personnel."
+}

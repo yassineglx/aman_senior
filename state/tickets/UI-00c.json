@@ -1,0 +1,19 @@
+{
+  "order": 7,
+  "id": "UI-00c",
+  "phase": "Phase 2",
+  "stack": "Design",
+  "title": "Batch C Caregiver & Admin Reference PNGs (12..16) (24h SLA)",
+  "blockedBy": [
+    "UI-00a"
+  ],
+  "specReading": [
+    "docs/specs/05-ui-design-system-and-a11y.md"
+  ],
+  "uiReferences": [
+    "docs/design/references/01-onboarding-consent-disclaimer-fr.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

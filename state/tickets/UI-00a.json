@@ -1,0 +1,21 @@
+{
+  "order": 5,
+  "id": "UI-00a",
+  "phase": "Phase 1",
+  "stack": "Design",
+  "title": "Batch A Reference PNGs (01, 02, 05) — Unblocks FE-01 & FE-02 (24h SLA)",
+  "blockedBy": [],
+  "specReading": [
+    "docs/specs/05-ui-design-system-and-a11y.md"
+  ],
+  "uiReferences": [
+    "docs/design/inspiration/01-gentle-adherence-ring-and-pill-icons.png",
+    "docs/design/inspiration/02-soft-rounded-header-card-style.png"
+  ],
+  "intrinsicStatus": "DONE",
+  "owner": "phase1-bootstrap",
+  "branch": "ticket/ui-00a",
+  "claimedAt": "2026-12-19T14:35:49.869Z",
+  "reviewRequestedAt": "2026-12-19T14:38:58.576Z",
+  "completedAt": "2026-12-19T15:00:03.648Z"
+}

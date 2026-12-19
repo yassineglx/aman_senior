@@ -1,0 +1,8 @@
+springdoc:
+  swagger-ui:
+    enabled: false
+
+app:
+  demo:
+    seed-enabled: false
+    time-travel-enabled: false

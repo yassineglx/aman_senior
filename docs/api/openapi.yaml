@@ -1,0 +1,666 @@
+openapi: 3.1.0
+info:
+  title: Aman Senior REST API
+  version: 1.0.0
+  description: >
+    Authoritative contract-first OpenAPI 3.1 specification for Aman Senior (EMSI 5IIR PFA).
+    Decouples Flutter FE-* vertical slices (via scripts/mock-api-server.mjs on :8081) from Spring Boot BE-* implementation (:8080).
+servers:
+  - url: http://localhost:8080
+    description: Spring Boot 3.4 Backend (Local / Docker)
+  - url: http://localhost:8081
+    description: Zero-Dependency Contract Mock Server (scripts/mock-api-server.mjs)
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ProblemDetail:
+      type: object
+      required: [title, status, errorCode]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errorCode: { type: string }
+    UserProfileDto:
+      type: object
+      required: [id, role, fullName, preferredLocale, fontScale, themeMode, timezone, disclaimerAccepted]
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [SENIOR, PROCHE, ADMIN] }
+        fullName: { type: string }
+        phone: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        preferredLocale: { type: string, enum: [fr, ar, ar_MA] }
+        fontScale: { type: number, minimum: 1.0, maximum: 2.0 }
+        themeMode: { type: string, enum: [LIGHT, DARK, HIGH_CONTRAST] }
+        timezone: { type: string, default: Africa/Casablanca }
+        disclaimerAccepted: { type: boolean }
+    AuthTokensResponse:
+      type: object
+      required: [accessToken, refreshToken, user]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        user: { $ref: '#/components/schemas/UserProfileDto' }
+    CarePermissionsMatrix:
+      type: object
+      required:
+        - canViewCheckins
+        - canViewMedications
+        - canViewAppointments
+        - canEditReminders
+        - receivesAbsenceAlerts
+        - receivesMissedDoseAlerts
+        - receivesHelpRequests
+        - escalationRank
+      properties:
+        canViewCheckins: { type: boolean, default: false }
+        canViewMedications: { type: boolean, default: false }
+        canViewAppointments: { type: boolean, default: false }
+        canEditReminders: { type: boolean, default: false }
+        receivesAbsenceAlerts: { type: boolean, default: false }
+        receivesMissedDoseAlerts:
+          type: boolean
+          default: false
+          description: Dedicated 7th flag; automatically forced false if canViewMedications is false (RG-1).
+        receivesHelpRequests: { type: boolean, default: false }
+        escalationRank: { type: integer, minimum: 1, maximum: 5, default: 1 }
+    MedicationDto:
+      type: object
+      required: [id, seniorId, name, formIconKey, frequencyType, timesOfDay, startDate, version]
+      properties:
+        id: { type: string, format: uuid }
+        seniorId: { type: string, format: uuid }
+        name: { type: string }
+        dosageNote: { type: [string, 'null'] }
+        optionalNote: { type: [string, 'null'] }
+        formIconKey:
+          type: string
+          enum: [TABLET_ROUND, PILL_OVAL, CAPSULE, INHALER, DROPS, INJECTION, PATCH]
+        frequencyType: { type: string, enum: [DAILY, SPECIFIC_DAYS, INTERVAL_HOURS] }
+        daysOfWeek: { type: array, items: { type: integer, minimum: 1, maximum: 7 } }
+        intervalHours: { type: [integer, 'null'] }
+        timesOfDay: { type: array, items: { type: string } }
+        startDate: { type: string, format: date }
+        endDate: { type: [string, 'null'], format: date }
+        graceMinutes: { type: integer, default: 60 }
+        snoozeMinutes: { type: integer, default: 10 }
+        ringtoneKey: { type: string, default: classic_bell }
+        notifyCaregiversOnMissed: { type: boolean, default: true }
+        lastModifiedByCaregiver: { type: boolean, default: false }
+        version: { type: integer }
+    CheckinConfirmationDto:
+      type: object
+      required: [id, seniorId, localDate, confirmedAtUtc, undoAllowedSeconds]
+      properties:
+        id: { type: string, format: uuid }
+        seniorId: { type: string, format: uuid }
+        localDate: { type: string, format: date }
+        confirmedAtUtc: { type: string, format: date-time }
+        mood: { type: [string, 'null'], enum: [GOOD, NEUTRAL, TIRED, null] }
+        source: { type: string, enum: [BUTTON, VOICE, OFFLINE_SYNC] }
+        undoAllowedSeconds:
+          type: integer
+          description: Seconds remaining in non-blocking 10s UI / 60s API undo window.
+    CaregiverSeniorOverviewDto:
+      type: object
+      required: [seniorId, seniorName, grantedPermissions, openAlerts, openAssistanceRequests]
+      properties:
+        seniorId: { type: string, format: uuid }
+        seniorName: { type: string }
+        grantedPermissions: { $ref: '#/components/schemas/CarePermissionsMatrix' }
+        todayCheckin: { type: [object, 'null'] }
+        todayDosesSummary: { type: [object, 'null'] }
+        upcomingMedications:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/MedicationDto' }
+        upcomingAppointments: { type: [array, 'null'] }
+        openAlerts: { type: array, items: { type: object } }
+        openAssistanceRequests: { type: array, items: { type: object } }
+        pauseStatus: { type: [object, 'null'] }
+
+paths:
+  /api/v1/auth/register/senior:
+    post:
+      tags: [Identity]
+      security: []
+      summary: Register Senior with phone + 4..6 digit PIN (RF-1.1)
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+  /api/v1/auth/register/caregiver:
+    post:
+      tags: [Identity]
+      security: []
+      summary: Register Caregiver with email/phone + password (RF-1.1)
+      responses:
+        '201': { description: Verification email sent via Mailpit/SMTP }
+  /api/v1/auth/verify-email:
+    post:
+      tags: [Identity]
+      security: []
+      summary: Verify Caregiver email code
+      responses:
+        '200': { description: Verified }
+  /api/v1/auth/onboard-via-qr:
+    post:
+      tags: [Identity]
+      security: []
+      summary: 4-step QR assisted senior onboarding (RF-1.1, Section 11)
+      responses:
+        '201':
+          description: Senior registered and paired
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+  /api/v1/auth/login:
+    post:
+      tags: [Identity]
+      security: []
+      summary: Authenticate Senior (phone+PIN, normalizes Arabic digits) or Caregiver/Admin
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+        '423':
+          description: Progressive lockout after 5 failed attempts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+  /api/v1/auth/refresh:
+    post:
+      tags: [Identity]
+      security: []
+      summary: Rotate refresh token (revokes family on replay)
+      responses:
+        '200':
+          description: Rotated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+  /api/v1/auth/logout:
+    post:
+      tags: [Identity]
+      summary: Revoke active refresh token and unregister device
+      responses:
+        '204': { description: Logged out }
+  /api/v1/auth/pin-reset/request:
+    post:
+      tags: [Identity]
+      security: []
+      summary: Request caregiver-validated Senior PIN reset (RF-1.5)
+      responses:
+        '202': { description: Approval requested from active linked caregivers }
+  /api/v1/auth/pin-reset/{requestId}/approve:
+    post:
+      tags: [Identity]
+      summary: Linked caregiver approves Senior PIN reset (RF-1.5)
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: PIN updated and prior senior tokens revoked }
+  /api/v1/users/me:
+    get:
+      tags: [Identity]
+      summary: Get current user profile
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfileDto' }
+    put:
+      tags: [Identity]
+      summary: Update profile, locale (fr/ar/ar_MA), fontScale, or themeMode
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Identity]
+      summary: CNDP Law 09-08 account erasure and anonymization (RF-1.6)
+      responses:
+        '204': { description: Anonymized and sessions revoked }
+  /api/v1/users/me/accept-disclaimer:
+    post:
+      tags: [Identity]
+      summary: Accept Section 3.4 non-medical / non-emergency disclaimer
+      responses:
+        '200': { description: Disclaimer timestamp recorded }
+  /api/v1/users/me/export:
+    get:
+      tags: [Identity]
+      summary: CNDP Law 09-08 portable JSON export (RF-1.6)
+      responses:
+        '200': { description: Full portable JSON archive }
+  /api/v1/invitations:
+    post:
+      tags: [Pairing]
+      summary: Generate single-use 24h 8-char code & QR payload (RF-1.3, RG-2)
+      responses:
+        '201': { description: Invitation created }
+  /api/v1/invitations/preview:
+    get:
+      tags: [Pairing]
+      security: []
+      summary: Preview inviter name & optional prefillSenior fields for QR onboarding
+      parameters:
+        - in: query
+          name: code
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Preview }
+  /api/v1/invitations/accept:
+    post:
+      tags: [Pairing]
+      summary: Claim 8-char or QR invitation code (RF-1.3)
+      responses:
+        '200': { description: CareLink created }
+        '410': { description: Invitation expired or already used }
+  /api/v1/links:
+    get:
+      tags: [Pairing]
+      summary: List CareLinks for Senior or Multi-Senior Caregiver (RF-5.5)
+      responses:
+        '200': { description: List of links }
+  /api/v1/links/{linkId}/confirm:
+    post:
+      tags: [Pairing]
+      summary: Senior explicitly accepts or rejects pending CareLink (max 5 ACTIF, RG-2)
+      parameters:
+        - in: path
+          name: linkId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Link updated }
+        '409': { description: Maximum 5 active caregivers reached }
+  /api/v1/links/{linkId}/permissions:
+    put:
+      tags: [Pairing]
+      summary: Senior updates 7 boolean permission flags + escalationRank (RF-1.4)
+      parameters:
+        - in: path
+          name: linkId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CarePermissionsMatrix' }
+      responses:
+        '200': { description: Permissions updated and audited }
+  /api/v1/links/{linkId}:
+    delete:
+      tags: [Pairing]
+      summary: Instant CareLink revocation (RG-6)
+      parameters:
+        - in: path
+          name: linkId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Link revoked immediately }
+  /api/v1/seniors/{seniorId}/medications:
+    get:
+      tags: [Schedule]
+      summary: List active medications (requires SENIOR self or CAN_VIEW_MEDICATIONS)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Medications list }
+        '403': { description: Forbidden (unlinked, missing flag, or ADMIN) }
+    post:
+      tags: [Schedule]
+      summary: Create encrypted medication schedule (SENIOR or CAN_EDIT_REMINDERS)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201': { description: Created }
+  /api/v1/medications/{medicationId}:
+    put:
+      tags: [Schedule]
+      summary: Update medication with LWW conflict detection (RF-2.6)
+      parameters:
+        - in: path
+          name: medicationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Updated (returns conflictDetected boolean) }
+    delete:
+      tags: [Schedule]
+      summary: Soft-deactivate medication preserving dose history
+      parameters:
+        - in: path
+          name: medicationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Deactivated }
+  /api/v1/medications/{medicationId}/revisions:
+    get:
+      tags: [Schedule]
+      summary: Inspect displaced LWW conflict revision history (RF-2.6)
+      parameters:
+        - in: path
+          name: medicationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Revision list }
+  /api/v1/seniors/{seniorId}/doses:
+    get:
+      tags: [Schedule]
+      summary: Chronological dose journal filterable by date range and status (RF-2.5)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Dose events }
+  /api/v1/doses/taken:
+    post:
+      tags: [Schedule]
+      summary: Idempotent dose confirmation by (medicationId, scheduledAt) (RF-2.4)
+      responses:
+        '200': { description: Marked PRISE }
+  /api/v1/doses/snooze:
+    post:
+      tags: [Schedule]
+      summary: Snooze dose (max 2 reports of snoozeMinutes, RF-2.4)
+      responses:
+        '200': { description: Marked REPORTEE }
+        '422': { description: MAX_SNOOZE_REACHED }
+  /api/v1/seniors/{seniorId}/appointments:
+    get:
+      tags: [Schedule]
+      summary: List medical appointments (RF-2.2)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Appointments }
+    post:
+      tags: [Schedule]
+      summary: Create medical appointment (RF-2.2)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201': { description: Created }
+  /api/v1/appointments/{appointmentId}:
+    put:
+      tags: [Schedule]
+      summary: Update appointment or mark HONORE / ANNULE
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Schedule]
+      summary: Cancel/delete appointment
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted }
+  /api/v1/seniors/{seniorId}/sync:
+    get:
+      tags: [Schedule]
+      summary: Delta pull of medications, doses, appointments, checkins & conflicts since timestamp
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: since
+          schema: { type: string, format: date-time }
+      responses:
+        '200': { description: Delta payload }
+  /api/v1/seniors/{seniorId}/stats:
+    get:
+      tags: [Schedule]
+      summary: Permission-filtered 7/30-day adherence & check-in regularity stats (RF-5.6)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: days
+          schema: { type: integer, enum: [7, 30], default: 7 }
+      responses:
+        '200': { description: Adherence & regularity stats }
+  /api/v1/seniors/{seniorId}/checkins:
+    post:
+      tags: [Wellbeing]
+      summary: Snug-style 1-tap daily check-in (auto-resolves open absence alert, RF-3.1)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckinConfirmationDto' }
+    get:
+      tags: [Wellbeing]
+      summary: Monthly check-in history & calendar (RF-3.2)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Check-in list }
+  /api/v1/seniors/{seniorId}/checkins/today:
+    delete:
+      tags: [Wellbeing]
+      summary: Undo accidental 1-tap check-in within 60-second grace window (supports 10s UI Undo)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Check-in undone }
+        '409': { description: UNDO_WINDOW_EXPIRED }
+  /api/v1/seniors/{seniorId}/wellbeing-settings:
+    get:
+      tags: [Wellbeing]
+      summary: Get check-in window, deadline, and Pause Mode status (RF-3.1, RF-3.4)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Settings }
+    put:
+      tags: [Wellbeing]
+      summary: Update check-in window or activate Pause Mode with mandatory pauseEnd (RF-3.4)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Updated }
+  /api/v1/alerts/{alertId}/acknowledge:
+    post:
+      tags: [Wellbeing]
+      summary: Caregiver acknowledges alert ("Je l'appelle"), halting escalation immediately (RG-4)
+      parameters:
+        - in: path
+          name: alertId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Acknowledged }
+  /api/v1/alerts/{alertId}/resolve:
+    post:
+      tags: [Wellbeing]
+      summary: Close/resolve alert case (RF-3.3)
+      parameters:
+        - in: path
+          name: alertId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Resolved }
+  /api/v1/seniors/{seniorId}/contacts:
+    get:
+      tags: [Assistance]
+      summary: Visual quick contact directory with tel and WhatsApp wa.me metadata (RF-4.1)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Contacts }
+  /api/v1/assistance-requests:
+    get:
+      tags: [Assistance]
+      summary: List assistance requests
+      responses:
+        '200': { description: Assistance requests }
+    post:
+      tags: [Assistance]
+      summary: Send structured assistance request (CALL_ME, VISIT_ME, GROCERIES, OTHER, RF-4.2)
+      responses:
+        '201': { description: Request created }
+  /api/v1/sos:
+    post:
+      tags: [Assistance]
+      summary: Trigger urgent SOS to all help-request caregivers + critical fallbacks (RF-4.3)
+      responses:
+        '201': { description: SOS broadcast initiated }
+  /api/v1/assistance-requests/{requestId}/status:
+    put:
+      tags: [Assistance]
+      summary: Update status (VUE, ACCEPTEE "Je m'en occupe", TERMINEE, ANNULEE, RF-4.4)
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Updated }
+  /api/v1/caregiver/seniors:
+    get:
+      tags: [CaregiverDashboard]
+      summary: List linked seniors for multi-senior switcher (RF-5.5)
+      responses:
+        '200': { description: Linked seniors }
+  /api/v1/caregiver/seniors/{seniorId}/overview:
+    get:
+      tags: [CaregiverDashboard]
+      summary: Strictly server-side permission-masked senior overview (RF-5.1, RF-5.2, RF-5.4)
+      parameters:
+        - in: path
+          name: seniorId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Permission-filtered overview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaregiverSeniorOverviewDto' }
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: Paginated notification center (RF-5.3)
+      responses:
+        '200': { description: Notifications }
+  /api/v1/notifications/{notificationId}/read:
+    put:
+      tags: [Notifications]
+      summary: Mark notification read
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Marked read }
+  /api/v1/notifications/stream:
+    get:
+      tags: [Notifications]
+      summary: Authenticated Server-Sent Events (SSE) real-time push stream
+      responses:
+        '200':
+          description: text/event-stream
+  /api/v1/devices:
+    post:
+      tags: [Notifications]
+      summary: Register FCM device token for real-phone background wakeups
+      responses:
+        '200': { description: Registered }
+  /api/v1/admin/system-health:
+    get:
+      tags: [Admin]
+      summary: Privacy-blind system health & aggregate delivery stats (RF-6.1, RF-6.3)
+      responses:
+        '200': { description: System health }
+  /api/v1/admin/users:
+    get:
+      tags: [Admin]
+      summary: Privacy-blind technical account list (RF-6.1)
+      responses:
+        '200': { description: Technical accounts }
+  /api/v1/admin/users/{userId}/status:
+    put:
+      tags: [Admin]
+      summary: Block or unblock account (RF-6.1)
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Status updated }
+  /api/v1/admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Privacy-blind security and consent audit trail (RF-6.2)
+      responses:
+        '200': { description: Audit log entries }

@@ -1,0 +1,19 @@
+{
+  "order": 9,
+  "id": "BE-02",
+  "phase": "Phase 2",
+  "stack": "Backend",
+  "title": "Bidirectional Pairing, 7-Toggle+Rank Permissions, Audit & PairingAccessDeniedTest",
+  "blockedBy": [
+    "BE-01"
+  ],
+  "specReading": [
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/api/openapi.yaml"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

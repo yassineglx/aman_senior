@@ -1,0 +1,20 @@
+{
+  "order": 20,
+  "id": "REL-01",
+  "phase": "Phase 3",
+  "stack": "Release",
+  "title": "Prod TLS + Daily Backups, CNDP Privacy Policy, Signed AAB & 14-Day Play Closed Test",
+  "blockedBy": [
+    "BE-06",
+    "FE-06"
+  ],
+  "specReading": [
+    "docs/specs/01-architecture-and-deep-modules.md",
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/06-testing-demo-and-pfa-deliverables.md"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

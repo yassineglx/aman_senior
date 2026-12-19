@@ -1,0 +1,19 @@
+{
+  "order": 10,
+  "id": "BE-03",
+  "phase": "Phase 2",
+  "stack": "Backend",
+  "title": "Encrypted Meds (V301), Ramadan Dose State Machine, Appointments & ScheduleAccessDeniedTest",
+  "blockedBy": [
+    "BE-02"
+  ],
+  "specReading": [
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/api/openapi.yaml"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/aman_senior}
+    username: ${SPRING_DATASOURCE_USERNAME:aman}
+    password: ${SPRING_DATASOURCE_PASSWORD:aman_dev_password}
+
+app:
+  security:
+    field-encryption-key: ${APP_FIELD_ENCRYPTION_KEY:DEV_ONLY_32_BYTE_KEY_DO_NOT_USE_IN_PROD!!}

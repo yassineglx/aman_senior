@@ -1,0 +1,38 @@
+# Local env & secrets (NEVER commit real keys, keystores, or Firebase service accounts)
+.env
+.env.*
+!.env.example
+*firebase-adminsdk*.json
+google-services.json
+GoogleService-Info.plist
+*.jks
+*.keystore
+key.properties
+
+# Java / Spring Boot / Maven
+backend/target/
+build/
+backend/build/
+*.class
+*.jar
+!backend/.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# Flutter / Dart
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/build/
+app/ios/Pods/
+app/ios/.symlinks/
+app/android/.gradle/
+app/android/local.properties
+coverage/
+
+# Node / Playwright / OS
+node_modules/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: aman-senior-backend
+  jackson:
+    time-zone: UTC
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    out-of-order: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  security:
+    field-encryption-key: ${APP_FIELD_ENCRYPTION_KEY:}
+    jwt-secret: ${APP_JWT_SECRET:DEV_ONLY_JWT_HMAC_SECRET_KEY_MINIMUM_32_BYTES_LONG}
+  notifications:
+    firebase-enabled: ${FIREBASE_ENABLED:false}
+    fallback-provider: ${MESSAGING_FALLBACK_PROVIDER:mock}

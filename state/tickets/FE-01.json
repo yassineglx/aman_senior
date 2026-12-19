@@ -1,0 +1,24 @@
+{
+  "order": 14,
+  "id": "FE-01",
+  "phase": "Phase 2",
+  "stack": "Frontend",
+  "title": "Onboarding, Consent/Disclaimer, Senior PIN Auth & CNDP Settings UI",
+  "blockedBy": [
+    "FE-00",
+    "DOCS-00",
+    "UI-00a"
+  ],
+  "specReading": [
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/specs/05-ui-design-system-and-a11y.md",
+    "docs/api/openapi.yaml"
+  ],
+  "uiReferences": [
+    "docs/design/references/01-onboarding-consent-disclaimer-fr.png",
+    "docs/design/references/02-senior-pin-qr-login-ar.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

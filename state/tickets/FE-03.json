@@ -1,0 +1,26 @@
+{
+  "order": 16,
+  "id": "FE-03",
+  "phase": "Phase 2",
+  "stack": "Frontend",
+  "title": "Offline Meds Slot, Ramadan 64-Slot Local Alarms, Pill Icons & OEM Device Log",
+  "blockedBy": [
+    "FE-01",
+    "DOCS-00",
+    "UI-00b"
+  ],
+  "specReading": [
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/specs/05-ui-design-system-and-a11y.md",
+    "docs/specs/06-testing-demo-and-pfa-deliverables.md"
+  ],
+  "uiReferences": [
+    "docs/design/references/03-senior-home-dashboard-fr.png",
+    "docs/design/references/04-senior-home-dashboard-ar-rtl.png",
+    "docs/design/references/06-senior-dose-notification-modal-fr.png",
+    "docs/design/references/07-senior-medications-appointments-fr.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

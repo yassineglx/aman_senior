@@ -1,0 +1,28 @@
+{
+  "order": 19,
+  "id": "FE-06",
+  "phase": "Phase 2",
+  "stack": "Frontend",
+  "title": "Caregiver Masked Dashboard, Live FCM+SSE Alerts & Real-Phone Closed-App Log (MVP GATE)",
+  "blockedBy": [
+    "FE-02",
+    "FE-03",
+    "FE-04",
+    "FE-05",
+    "BE-06",
+    "UI-00c"
+  ],
+  "specReading": [
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md",
+    "docs/specs/05-ui-design-system-and-a11y.md",
+    "docs/specs/06-testing-demo-and-pfa-deliverables.md"
+  ],
+  "uiReferences": [
+    "docs/design/references/12-caregiver-multi-senior-overview-fr.png",
+    "docs/design/references/13-caregiver-schedule-editor-conflict-fr.png",
+    "docs/design/references/14-caregiver-alerts-notification-center-fr.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

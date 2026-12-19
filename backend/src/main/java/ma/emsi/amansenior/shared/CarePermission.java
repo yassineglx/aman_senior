@@ -1,0 +1,11 @@
+package ma.emsi.amansenior.shared;
+
+public enum CarePermission {
+    CAN_VIEW_CHECKINS,
+    CAN_VIEW_MEDICATIONS,
+    CAN_VIEW_APPOINTMENTS,
+    CAN_EDIT_REMINDERS,
+    RECEIVES_ABSENCE_ALERTS,
+    RECEIVES_MISSED_DOSE_ALERTS,
+    RECEIVES_HELP_REQUESTS
+}

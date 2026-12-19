@@ -1,0 +1,19 @@
+{
+  "order": 21,
+  "id": "BE-07",
+  "phase": "Phase 3",
+  "stack": "Backend",
+  "title": "Caregiver PIN Reset, Pause Mode & LWW Conflict Revisions (+5m Skew Clamp)",
+  "blockedBy": [
+    "BE-06"
+  ],
+  "specReading": [
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

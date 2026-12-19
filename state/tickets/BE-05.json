@@ -1,0 +1,19 @@
+{
+  "order": 12,
+  "id": "BE-05",
+  "phase": "Phase 2",
+  "stack": "Backend",
+  "title": "Visual Contacts, Help Lifecycle, Urgent SOS (V501) & AssistanceAccessDeniedTest",
+  "blockedBy": [
+    "BE-02"
+  ],
+  "specReading": [
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md",
+    "docs/api/openapi.yaml"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

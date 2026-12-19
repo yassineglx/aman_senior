@@ -1,0 +1,19 @@
+{
+  "order": 26,
+  "id": "QA-02",
+  "phase": "Phase 4",
+  "stack": "QA / FE",
+  "title": "Full-App WCAG 2.2 AA (200% Scale, Tap Targets, Contrast), RTL & Offline Sync Suite",
+  "blockedBy": [
+    "FE-07",
+    "FE-08"
+  ],
+  "specReading": [
+    "docs/specs/05-ui-design-system-and-a11y.md",
+    "docs/specs/06-testing-demo-and-pfa-deliverables.md"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

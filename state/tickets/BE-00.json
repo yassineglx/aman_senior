@@ -1,0 +1,20 @@
+{
+  "order": 3,
+  "id": "BE-00",
+  "phase": "Phase 1",
+  "stack": "Backend",
+  "title": "Spring Boot 3.4 Modulith, ArchUnit, Prod Crypto Guard & Ramadan Clock",
+  "blockedBy": [
+    "INFRA-00"
+  ],
+  "specReading": [
+    "docs/specs/01-architecture-and-deep-modules.md",
+    "docs/specs/02-data-model-security-and-sync.md"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "DONE",
+  "owner": "phase1-bootstrap",
+  "branch": "ticket/be-00",
+  "claimedAt": "2026-12-19T14:35:49.798Z",
+  "completedAt": "2026-12-19T14:40:24.029Z"
+}

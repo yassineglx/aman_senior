@@ -1,0 +1,18 @@
+{
+  "order": 2,
+  "id": "INFRA-00",
+  "phase": "Phase 1",
+  "stack": "Infra",
+  "title": "Conflict-Free State CLI, Zero-Secret Docker Stack & CI Gate",
+  "blockedBy": [],
+  "specReading": [
+    "docs/specs/01-architecture-and-deep-modules.md",
+    "docs/specs/06-testing-demo-and-pfa-deliverables.md"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "DONE",
+  "owner": "phase1-bootstrap",
+  "branch": "ticket/infra-00",
+  "claimedAt": "2026-12-19T14:35:12.997Z",
+  "completedAt": "2026-12-19T14:35:13.074Z"
+}

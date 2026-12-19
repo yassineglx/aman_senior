@@ -1,0 +1,19 @@
+{
+  "order": 11,
+  "id": "BE-04",
+  "phase": "Phase 2",
+  "stack": "Backend",
+  "title": "1-Tap Check-in + 60s Undo (V401), Ramadan Absence Escalation & WellbeingAccessDeniedTest",
+  "blockedBy": [
+    "BE-02"
+  ],
+  "specReading": [
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md",
+    "docs/api/openapi.yaml"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

@@ -1,0 +1,21 @@
+{
+  "order": 13,
+  "id": "BE-06",
+  "phase": "Phase 2",
+  "stack": "Backend",
+  "title": "Real FCM + SSE + WhatsApp/SMS/Email Alerts, Sole MISSED_DOSE Owner & Masked Overview",
+  "blockedBy": [
+    "BE-03",
+    "BE-04",
+    "BE-05"
+  ],
+  "specReading": [
+    "docs/specs/01-architecture-and-deep-modules.md",
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md",
+    "docs/api/openapi.yaml"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

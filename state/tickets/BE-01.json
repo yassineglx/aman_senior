@@ -1,0 +1,20 @@
+{
+  "order": 8,
+  "id": "BE-01",
+  "phase": "Phase 2",
+  "stack": "Backend",
+  "title": "Identity, Auth, Lockout, Disclaimer, CNDP & IdentityAccessDeniedTest",
+  "blockedBy": [
+    "BE-00",
+    "DOCS-00"
+  ],
+  "specReading": [
+    "docs/specs/02-data-model-security-and-sync.md",
+    "docs/specs/03-domain-identity-and-schedule.md",
+    "docs/api/openapi.yaml"
+  ],
+  "uiReferences": [],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

@@ -1,0 +1,23 @@
+{
+  "order": 18,
+  "id": "FE-05",
+  "phase": "Phase 2",
+  "stack": "Frontend",
+  "title": "Quick Contacts (tel:/wa.me) & Help/SOS Slots UI",
+  "blockedBy": [
+    "FE-01",
+    "DOCS-00",
+    "UI-00b"
+  ],
+  "specReading": [
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md",
+    "docs/specs/05-ui-design-system-and-a11y.md"
+  ],
+  "uiReferences": [
+    "docs/design/references/09-senior-contacts-help-request-fr.png",
+    "docs/design/references/10-senior-sos-urgent-fr.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

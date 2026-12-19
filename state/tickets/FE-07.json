@@ -1,0 +1,25 @@
+{
+  "order": 23,
+  "id": "FE-07",
+  "phase": "Phase 3",
+  "stack": "Frontend",
+  "title": "Offline FR/AR/Darija Voice Assistant, Non-Blocking Mood, Themes & PIN Reset UI",
+  "blockedBy": [
+    "FE-06",
+    "BE-07",
+    "BE-08",
+    "UI-00b"
+  ],
+  "specReading": [
+    "docs/specs/04-domain-wellbeing-assistance-and-ops.md",
+    "docs/specs/05-ui-design-system-and-a11y.md"
+  ],
+  "uiReferences": [
+    "docs/design/references/04-senior-home-dashboard-ar-rtl.png",
+    "docs/design/references/08-senior-checkin-mood-calendar-fr.png",
+    "docs/design/references/11-senior-voice-assistant-sheet-ar.png"
+  ],
+  "intrinsicStatus": "UNCLAIMED",
+  "owner": null,
+  "branch": null
+}

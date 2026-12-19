@@ -1,0 +1,21 @@
+{
+  "order": 4,
+  "id": "FE-00",
+  "phase": "Phase 1",
+  "stack": "Frontend",
+  "title": "Unified Flutter App, Theme Tokens, 4 Deep Engines & Slot Shells",
+  "blockedBy": [],
+  "specReading": [
+    "docs/specs/01-architecture-and-deep-modules.md",
+    "docs/specs/05-ui-design-system-and-a11y.md"
+  ],
+  "uiReferences": [
+    "docs/design/inspiration/01-gentle-adherence-ring-and-pill-icons.png",
+    "docs/design/inspiration/02-soft-rounded-header-card-style.png"
+  ],
+  "intrinsicStatus": "DONE",
+  "owner": "phase1-bootstrap",
+  "branch": "ticket/fe-00",
+  "claimedAt": "2026-12-19T14:38:58.644Z",
+  "completedAt": "2026-12-19T15:06:25.802Z"
+}
