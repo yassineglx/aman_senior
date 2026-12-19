@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `BE-07`, `BE-08`
+- **Currently Claimable (`READY`):** `FE-03`, `FE-04`, `FE-05`, `BE-07`, `BE-08`
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -13,8 +13,8 @@
 | `BE-00` | Phase 1 | Backend | Spring Boot 3.4 Modulith, ArchUnit, Prod Crypto Guard & Ramadan Clock | `DONE` | `INFRA-00` | phase1-bootstrap | `ticket/be-00` |
 | `FE-00` | Phase 1 | Frontend | Unified Flutter App, Theme Tokens, 4 Deep Engines & Slot Shells | `DONE` | — | phase1-bootstrap | `ticket/fe-00` |
 | `UI-00a` | Phase 1 | Design | Batch A Reference PNGs (01, 02, 05) — Unblocks FE-01 & FE-02 (24h SLA) | `DONE` | — | phase1-bootstrap | `ticket/ui-00a` |
-| `UI-00b` | Phase 2 | Design | Batch B Senior Core Reference PNGs (03, 04, 06..11) (24h SLA) | `WAITING_HUMAN_REVIEW` | `UI-00a` | antigravity | `ticket/ui-00b` |
-| `UI-00c` | Phase 2 | Design | Batch C Caregiver & Admin Reference PNGs (12..16) (24h SLA) | `WAITING_HUMAN_REVIEW` | `UI-00a` | antigravity | `ticket/ui-00c` |
+| `UI-00b` | Phase 2 | Design | Batch B Senior Core Reference PNGs (03, 04, 06..11) (24h SLA) | `DONE` | `UI-00a` | antigravity | `ticket/ui-00b` |
+| `UI-00c` | Phase 2 | Design | Batch C Caregiver & Admin Reference PNGs (12..16) (24h SLA) | `DONE` | `UI-00a` | antigravity | `ticket/ui-00c` |
 | `BE-01` | Phase 2 | Backend | Identity, Auth, Lockout, Disclaimer, CNDP & IdentityAccessDeniedTest | `DONE` | `BE-00`, `DOCS-00` | antigravity | `ticket/be-01` |
 | `BE-02` | Phase 2 | Backend | Bidirectional Pairing, 7-Toggle+Rank Permissions, Audit & PairingAccessDeniedTest | `DONE` | `BE-01` | antigravity | `ticket/be-02` |
 | `BE-03` | Phase 2 | Backend | Encrypted Meds (V301), Ramadan Dose State Machine, Appointments & ScheduleAccessDeniedTest | `DONE` | `BE-02` | antigravity | `ticket/be-03` |
@@ -23,9 +23,9 @@
 | `BE-06` | Phase 2 | Backend | Real FCM + SSE + WhatsApp/SMS/Email Alerts, Sole MISSED_DOSE Owner & Masked Overview | `DONE` | `BE-03`, `BE-04`, `BE-05` | antigravity | `ticket/be-06` |
 | `FE-01` | Phase 2 | Frontend | Onboarding, Consent/Disclaimer, Senior PIN Auth & CNDP Settings UI | `DONE` | `FE-00`, `DOCS-00`, `UI-00a` | antigravity | `ticket/fe-01` |
 | `FE-02` | Phase 2 | Frontend | Bidirectional Pairing, 4-Step QR Onboard & 7-Toggle Permissions UI | `DONE` | `FE-01`, `DOCS-00`, `UI-00a` | antigravity | `ticket/fe-02` |
-| `FE-03` | Phase 2 | Frontend | Offline Meds Slot, Ramadan 64-Slot Local Alarms, Pill Icons & OEM Device Log | `BLOCKED` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
-| `FE-04` | Phase 2 | Frontend | Snug-Style 1-Tap Check-in Slot + 10s Non-Blocking Undo & Calendar UI | `BLOCKED` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
-| `FE-05` | Phase 2 | Frontend | Quick Contacts (tel:/wa.me) & Help/SOS Slots UI | `BLOCKED` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
+| `FE-03` | Phase 2 | Frontend | Offline Meds Slot, Ramadan 64-Slot Local Alarms, Pill Icons & OEM Device Log | `READY` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
+| `FE-04` | Phase 2 | Frontend | Snug-Style 1-Tap Check-in Slot + 10s Non-Blocking Undo & Calendar UI | `READY` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
+| `FE-05` | Phase 2 | Frontend | Quick Contacts (tel:/wa.me) & Help/SOS Slots UI | `READY` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
 | `FE-06` | Phase 2 | Frontend | Caregiver Masked Dashboard, Live FCM+SSE Alerts & Real-Phone Closed-App Log (MVP GATE) | `BLOCKED` | `FE-02`, `FE-03`, `FE-04`, `FE-05`, `BE-06`, `UI-00c` | — | — |
 | `REL-01` | Phase 3 | Release | Prod TLS + Daily Backups, CNDP Privacy Policy, Signed AAB & 14-Day Play Closed Test | `BLOCKED` | `BE-06`, `FE-06` | — | — |
 | `BE-07` | Phase 3 | Backend | Caregiver PIN Reset, Pause Mode & LWW Conflict Revisions (+5m Skew Clamp) | `READY` | `BE-06` | — | — |

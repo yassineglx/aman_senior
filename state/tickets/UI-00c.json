@@ -13,9 +13,10 @@
   "uiReferences": [
     "docs/design/references/01-onboarding-consent-disclaimer-fr.png"
   ],
-  "intrinsicStatus": "WAITING_HUMAN_REVIEW",
+  "intrinsicStatus": "DONE",
   "owner": "antigravity",
   "branch": "ticket/ui-00c",
   "claimedAt": "2026-12-19T15:24:15.185Z",
-  "reviewRequestedAt": "2026-12-19T15:24:15.246Z"
+  "reviewRequestedAt": "2026-12-19T15:24:15.246Z",
+  "completedAt": "2026-12-19T18:15:24.348Z"
 }
