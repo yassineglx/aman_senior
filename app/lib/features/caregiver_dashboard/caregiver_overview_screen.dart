@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/session/session_and_api_engine.dart';
 import '../../design_system/aman_theme.dart';
+import 'caregiver_adherence_report_screen.dart';
+import 'caregiver_extensions_sheet.dart';
 import 'caregiver_repository.dart';
 
 /// Matches reference screen 12-caregiver-multi-senior-overview-fr.png.
@@ -225,6 +227,39 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                           child: ListView(
                             padding: const EdgeInsetsDirectional.all(16),
                             children: <Widget>[
+                              const CaregiverPinResetApprovalCard(),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: <Widget>[
+                                  ActionChip(
+                                    avatar: const Icon(Icons.donut_large_rounded, size: 18),
+                                    label: const Text('Suivi & Régularité (7j/30j)'),
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => CaregiverAdherenceReportScreen(
+                                            seniorId: overview.seniorId,
+                                            seniorName: overview.seniorName,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  ActionChip(
+                                    avatar: const Icon(Icons.pause_circle_outline_rounded, size: 18),
+                                    label: const Text('Mode Pause'),
+                                    onPressed: () {
+                                      showModalBottomSheet<void>(
+                                        context: context,
+                                        isScrollControlled: true,
+                                        builder: (_) => PauseModeSheet(seniorId: overview.seniorId),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
                               if (overview.openAlerts.isNotEmpty)
                                 _OpenAlertsSection(
                                   alerts: overview.openAlerts,

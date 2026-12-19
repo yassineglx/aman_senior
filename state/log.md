@@ -48,3 +48,4 @@
 - `2026-12-19T19:20:43.587Z` — `CLAIM` — `FE-07` claimed by **antigravity-agent** on `ticket/fe-07`
 - `2026-12-19T19:22:03.105Z` — `DONE` — `FE-07` — Offline FR/AR/Darija 4-intent voice sheet, non-blocking post-check-in mood strip & caregiver-validated PIN reset screen
 - `2026-12-19T19:22:06.704Z` — `CLAIM` — `FE-08` claimed by **antigravity-agent** on `ticket/fe-08`
+- `2026-12-19T19:24:02.948Z` — `DONE` — `FE-08` — 98%-ring 7/30d adherence reports, Pause Mode sheet, PIN reset approval card, LWW conflict drawer & privacy-blind Admin Console
