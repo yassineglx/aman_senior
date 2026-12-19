@@ -20,8 +20,9 @@
     "docs/design/references/06-senior-dose-notification-modal-fr.png",
     "docs/design/references/07-senior-medications-appointments-fr.png"
   ],
-  "intrinsicStatus": "IN_PROGRESS",
+  "intrinsicStatus": "DONE",
   "owner": "antigravity",
   "branch": "ticket/fe-03",
-  "claimedAt": "2026-12-19T18:15:43.382Z"
+  "claimedAt": "2026-12-19T18:15:43.382Z",
+  "completedAt": "2026-12-19T18:17:21.391Z"
 }
