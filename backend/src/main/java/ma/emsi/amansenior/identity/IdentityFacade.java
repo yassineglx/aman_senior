@@ -19,4 +19,6 @@ public interface IdentityFacade {
     List<LinkedCaregiverContactDto> getActiveCaregiverContacts(UUID seniorId);
 
     List<UUID> getActiveSeniorIdsForCaregiver(UUID caregiverId);
+
+    List<UUID> getAllActiveSeniorIds();
 }

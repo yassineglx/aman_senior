@@ -109,6 +109,14 @@ class DefaultIdentityFacade implements IdentityFacade {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> getAllActiveSeniorIds() {
+        return userRepository.findByRoleAndStatus(Role.SENIOR, "ACTIVE").stream()
+                .map(UserEntity::getId)
+                .toList();
+    }
+
     private boolean isActiveLink(UUID caregiverId, UUID seniorId) {
         return careLinkRepository.findFirstBySeniorIdAndCaregiverIdAndStatusIn(seniorId, caregiverId, List.of("ACTIF")).isPresent();
     }
