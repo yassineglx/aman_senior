@@ -113,4 +113,50 @@ class DefaultScheduleFacade implements ScheduleFacade {
     public int runMissedDoseEvaluationTick() {
         return scheduleService.runMissedDoseEvaluationTick();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdherenceStatsDto computeAdherenceStats(UUID seniorId, int days) {
+        int window = days == 30 ? 30 : 7;
+        ZoneId zoneId = ZoneId.of(identityFacade.getSeniorProfile(seniorId).timezone());
+        LocalDate today = timeProvider.todayIn(zoneId);
+        LocalDate start = today.minusDays(window - 1L);
+        Instant startUtc = LocalScheduleClock.resolveDailySlot(start, LocalTime.MIDNIGHT, zoneId);
+        Instant endUtc = LocalScheduleClock.resolveDailySlot(today.plusDays(1), LocalTime.MIDNIGHT, zoneId);
+        List<DoseEventEntity> doses = doseEventRepository
+                .findBySeniorIdAndScheduledAtBetweenOrderByScheduledAtAsc(seniorId, startUtc, endUtc);
+
+        int taken = 0;
+        int missed = 0;
+        int pending = 0;
+        Map<LocalDate, int[]> perDay = new LinkedHashMap<>();
+        for (int i = 0; i < window; i++) {
+            perDay.put(start.plusDays(i), new int[3]);
+        }
+        for (DoseEventEntity d : doses) {
+            LocalDate day = d.getScheduledAt().atZone(zoneId).toLocalDate();
+            int[] bucket = perDay.computeIfAbsent(day, k -> new int[3]);
+            if ("PRISE".equals(d.getStatus())) {
+                taken++;
+                bucket[0]++;
+            } else if ("MANQUEE".equals(d.getStatus())) {
+                missed++;
+                bucket[1]++;
+            } else {
+                pending++;
+                bucket[2]++;
+            }
+        }
+        int rate = (taken + missed) == 0 ? 100 : (int) Math.round((taken * 100.0) / (taken + missed));
+        List<Map<String, Object>> breakdown = perDay.entrySet().stream()
+                .map(e -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("date", e.getKey().toString());
+                    m.put("taken", e.getValue()[0]);
+                    m.put("missed", e.getValue()[1]);
+                    m.put("pending", e.getValue()[2]);
+                    return m;
+                }).toList();
+        return new AdherenceStatsDto(window, taken, missed, pending, rate, breakdown);
+    }
 }

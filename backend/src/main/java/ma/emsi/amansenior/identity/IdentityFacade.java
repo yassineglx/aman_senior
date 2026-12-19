@@ -21,4 +21,19 @@ public interface IdentityFacade {
     List<UUID> getActiveSeniorIdsForCaregiver(UUID caregiverId);
 
     List<UUID> getAllActiveSeniorIds();
+
+    List<TechnicalAccountSummaryDto> listTechnicalAccountSummaries(String roleFilter, String statusFilter, String query);
+
+    TechnicalAccountSummaryDto updateAccountStatus(UUID actorId, UUID targetUserId, String status, String reason);
+
+    record TechnicalAccountSummaryDto(
+            UUID id,
+            String role,
+            String status,
+            String maskedIdentifier,
+            String preferredLocale,
+            java.time.Instant lockedUntil,
+            java.time.Instant createdAt
+    ) {
+    }
 }

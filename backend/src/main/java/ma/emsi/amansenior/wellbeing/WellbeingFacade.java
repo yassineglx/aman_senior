@@ -15,12 +15,26 @@ public interface WellbeingFacade {
 
     void runEscalationEvaluationTick();
 
+    CheckinStatsDto computeCheckinStats(UUID seniorId, int days);
+
+    int purgeCheckinsOlderThan(LocalDate cutoffDate);
+
     record TodayCheckinStatusDto(
             boolean confirmedToday,
             LocalDate localDate,
             Instant confirmedAtUtc,
             String mood,
             String source
+    ) {
+    }
+
+    record CheckinStatsDto(
+            int days,
+            int confirmedDays,
+            int totalActiveDays,
+            int regularityRatePercent,
+            Map<String, Long> moodDistribution,
+            List<Map<String, Object>> dailyBreakdown
     ) {
     }
 }

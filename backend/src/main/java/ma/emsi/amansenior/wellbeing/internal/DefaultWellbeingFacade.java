@@ -82,4 +82,46 @@ class DefaultWellbeingFacade implements WellbeingFacade {
     public void runEscalationEvaluationTick() {
         wellbeingService.runEscalationEvaluationTick();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CheckinStatsDto computeCheckinStats(UUID seniorId, int days) {
+        int window = days == 30 ? 30 : 7;
+        ZoneId zoneId = ZoneId.of(identityFacade.getSeniorProfile(seniorId).timezone());
+        LocalDate today = timeProvider.todayIn(zoneId);
+        LocalDate start = today.minusDays(window - 1L);
+        List<DailyCheckinEntity> rows = checkinRepository
+                .findBySeniorIdAndLocalDateBetweenOrderByLocalDateDesc(seniorId, start, today);
+
+        Map<LocalDate, DailyCheckinEntity> byDay = new LinkedHashMap<>();
+        Map<String, Long> moods = new LinkedHashMap<>();
+        moods.put("GOOD", 0L);
+        moods.put("NEUTRAL", 0L);
+        moods.put("TIRED", 0L);
+        for (DailyCheckinEntity c : rows) {
+            byDay.put(c.getLocalDate(), c);
+            if (c.getMood() != null) {
+                moods.put(c.getMood(), moods.getOrDefault(c.getMood(), 0L) + 1L);
+            }
+        }
+        int confirmed = byDay.size();
+        int rate = (int) Math.round((confirmed * 100.0) / window);
+        List<Map<String, Object>> breakdown = new java.util.ArrayList<>();
+        for (int i = 0; i < window; i++) {
+            LocalDate d = start.plusDays(i);
+            DailyCheckinEntity c = byDay.get(d);
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("date", d.toString());
+            m.put("confirmed", c != null);
+            m.put("mood", c == null ? null : c.getMood());
+            breakdown.add(m);
+        }
+        return new CheckinStatsDto(window, confirmed, window, rate, moods, breakdown);
+    }
+
+    @Override
+    @Transactional
+    public int purgeCheckinsOlderThan(LocalDate cutoffDate) {
+        return (int) checkinRepository.deleteByLocalDateBefore(cutoffDate);
+    }
 }

@@ -13,4 +13,6 @@ interface DailyCheckinRepository extends JpaRepository<DailyCheckinEntity, UUID>
     List<DailyCheckinEntity> findBySeniorIdAndLocalDateBetweenOrderByLocalDateDesc(
             UUID seniorId, LocalDate from, LocalDate to
     );
+
+    long deleteByLocalDateBefore(LocalDate cutoffDate);
 }

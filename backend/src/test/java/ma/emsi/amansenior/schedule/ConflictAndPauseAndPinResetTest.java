@@ -125,13 +125,13 @@ class ConflictAndPauseAndPinResetTest {
 
     @Test
     void caregiverApprovesPinResetRevokingPriorTokensAndNormalizingArabicDigits() throws Exception {
-        Actor senior = registerSenior("+212671000001");
+        Actor senior = registerSenior("+212701000001");
         Actor caregiver = registerCaregiver("be07.pin@amansenior.ma");
         linkAndGrantFull(senior, caregiver);
 
         MvcResult reqRes = mockMvc.perform(post("/api/v1/auth/pin-reset/request")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("phone", "+212671000001", "newPin", "٥٦٧٨"))))
+                        .content(objectMapper.writeValueAsString(Map.of("phone", "+212701000001", "newPin", "٥٦٧٨"))))
                 .andExpect(status().isAccepted())
                 .andReturn();
         String requestId = objectMapper.readTree(reqRes.getResponse().getContentAsString()).get("requestId").asText();
@@ -155,17 +155,17 @@ class ConflictAndPauseAndPinResetTest {
         // Old PIN fails, new PIN succeeds.
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("identifier", "+212671000001", "secret", "1234"))))
+                        .content(objectMapper.writeValueAsString(Map.of("identifier", "+212701000001", "secret", "1234"))))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("identifier", "+212671000001", "secret", "5678"))))
+                        .content(objectMapper.writeValueAsString(Map.of("identifier", "+212701000001", "secret", "5678"))))
                 .andExpect(status().isOk());
     }
 
     @Test
     void lwwConflictArchivesEncryptedRevisionAndClampsFutureClockSkewToPlus5Minutes() throws Exception {
-        Actor senior = registerSenior("+212671000002");
+        Actor senior = registerSenior("+212701000002");
         Actor caregiver = registerCaregiver("be07.lww@amansenior.ma");
         linkAndGrantFull(senior, caregiver);
 
@@ -227,7 +227,7 @@ class ConflictAndPauseAndPinResetTest {
 
     @Test
     void pauseModeRejectsInvalidWindow() throws Exception {
-        Actor senior = registerSenior("+212671000003");
+        Actor senior = registerSenior("+212701000003");
         Instant now = timeProvider.now();
         mockMvc.perform(put("/api/v1/seniors/" + senior.id() + "/wellbeing-settings")
                         .header("Authorization", "Bearer " + senior.token())

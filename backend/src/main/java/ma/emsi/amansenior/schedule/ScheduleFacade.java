@@ -18,6 +18,18 @@ public interface ScheduleFacade {
 
     int runMissedDoseEvaluationTick();
 
+    AdherenceStatsDto computeAdherenceStats(UUID seniorId, int days);
+
     record TodayDosesSummaryDto(int taken, int missed, int pending, int total, int adherencePercent) {
+    }
+
+    record AdherenceStatsDto(
+            int days,
+            int takenCount,
+            int missedCount,
+            int pendingCount,
+            int adherenceRatePercent,
+            List<Map<String, Object>> dailyBreakdown
+    ) {
     }
 }
