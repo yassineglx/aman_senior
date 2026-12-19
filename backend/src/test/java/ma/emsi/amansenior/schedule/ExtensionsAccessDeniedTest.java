@@ -77,7 +77,7 @@ class ExtensionsAccessDeniedTest {
 
     @Test
     void enforces401AdminIdorMissingFlagAndRevokedLinkOnBe07Endpoints() throws Exception {
-        Actor senior = registerSenior("+212672000001");
+        Actor senior = registerSenior("+212702000001");
         Actor unlinked = registerCaregiver("ext.unlinked@amansenior.ma");
         Actor limited = registerCaregiver("ext.limited@amansenior.ma");
         Actor admin = registerCaregiver("ext.admin@amansenior.ma");
@@ -125,7 +125,7 @@ class ExtensionsAccessDeniedTest {
         // Create PIN reset request
         MvcResult pinRes = mockMvc.perform(post("/api/v1/auth/pin-reset/request")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("phone", "+212672000001", "newPin", "9876"))))
+                        .content(objectMapper.writeValueAsString(Map.of("phone", "+212702000001", "newPin", "9876"))))
                 .andExpect(status().isAccepted())
                 .andReturn();
         String reqId = objectMapper.readTree(pinRes.getResponse().getContentAsString()).get("requestId").asText();
