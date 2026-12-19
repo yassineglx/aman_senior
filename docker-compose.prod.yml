@@ -15,11 +15,42 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    image: ${BACKEND_IMAGE:-aman-senior-backend:prod}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-aman_senior}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-aman}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
+      # Fail-fast enforced by EncryptionKeyValidator outside dev/demo/test!
+      APP_FIELD_ENCRYPTION_KEY: ${APP_FIELD_ENCRYPTION_KEY:?Set real 32-byte APP_FIELD_ENCRYPTION_KEY}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set strong 256-bit APP_JWT_SECRET}
+      FIREBASE_ENABLED: ${FIREBASE_ENABLED:-false}
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/firebase-service-account.json
+      MESSAGING_FALLBACK_PROVIDER: ${MESSAGING_FALLBACK_PROVIDER:-mock}
+      TZ: Africa/Casablanca
+    volumes:
+      - ${SECRETS_DIR:-./secrets}:/secrets:ro
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   pg-backup:
     image: postgres:16-alpine
     restart: unless-stopped
     depends_on:
-      postgres:
+      backend:
         condition: service_healthy
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-aman_senior}
@@ -36,36 +67,6 @@ services:
           find /backups -name "aman_senior_*.dump" -mtime +14 -delete
           sleep 86400
         done
-
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-aman_senior}
-      DB_USERNAME: ${POSTGRES_USER:-aman}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
-      # Fail-fast enforced by EncryptionKeyValidator outside dev/demo/test!
-      APP_FIELD_ENCRYPTION_KEY: ${APP_FIELD_ENCRYPTION_KEY:?Set real 32-byte Base64 APP_FIELD_ENCRYPTION_KEY}
-      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set strong 256-bit APP_JWT_SECRET}
-      FIREBASE_ENABLED: ${FIREBASE_ENABLED:-true}
-      GOOGLE_APPLICATION_CREDENTIALS: /secrets/firebase-service-account.json
-      MESSAGING_FALLBACK_PROVIDER: ${MESSAGING_FALLBACK_PROVIDER:-twilio_sms}
-      TZ: Africa/Casablanca
-    volumes:
-      - ${FIREBASE_KEY_PATH:-./secrets/firebase-service-account.json}:/secrets/firebase-service-account.json:ro
-    expose:
-      - "8080"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
 
   nginx:
     image: nginx:1.27-alpine

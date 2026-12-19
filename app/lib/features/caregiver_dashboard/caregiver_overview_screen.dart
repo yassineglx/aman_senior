@@ -257,6 +257,21 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                                       );
                                     },
                                   ),
+                                  if (overview.grantedPermissions.canEditReminders)
+                                    ActionChip(
+                                      avatar: const Icon(Icons.add_alarm_rounded, size: 18),
+                                      label: const Text('Planifier'),
+                                      onPressed: () {
+                                        showModalBottomSheet<void>(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          builder: (_) => CaregiverScheduleEditorSheet(
+                                            seniorId: overview.seniorId,
+                                            onSaved: () => _loadOverview(overview.seniorId),
+                                          ),
+                                        );
+                                      },
+                                    ),
                                 ],
                               ),
                               const SizedBox(height: 10),
@@ -422,6 +437,20 @@ class _MedicationsSummaryCard extends StatelessWidget {
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                         ),
                       ),
+                      if (m['id'] != null)
+                        IconButton(
+                          tooltip: 'Historique conflits LWW',
+                          icon: const Icon(Icons.history_rounded, size: 20),
+                          onPressed: () {
+                            showModalBottomSheet<void>(
+                              context: context,
+                              builder: (_) => SizedBox(
+                                height: 320,
+                                child: ConflictRevisionsDrawer(medicationId: '${m['id']}'),
+                              ),
+                            );
+                          },
+                        ),
                     ],
                   ),
                 ),

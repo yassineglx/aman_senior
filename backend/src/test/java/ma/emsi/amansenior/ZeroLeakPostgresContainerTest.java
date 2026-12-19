@@ -24,11 +24,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "spring.flyway.enabled=true",
         "spring.flyway.out-of-order=true",
-        "app.crypto.field-encryption-key=dGVzdC0zMi1ieXRlLWFlcy1nY20ta2V5LWZvci1jaSE=",
+        "app.security.field-encryption-key=PROD_TEST_32_BYTE_AES_GCM_KEY_FOR_POSTGRES_16!",
         "app.security.jwt-secret=test-jwt-secret-key-at-least-32-bytes-long-for-hmac-sha256"
 })
 @AutoConfigureMockMvc
-class ZeroLeakPostgresContainerIT {
+class ZeroLeakPostgresContainerTest {
 
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
