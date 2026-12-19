@@ -21,3 +21,4 @@
 - `2026-12-19T17:39:06.913Z` — `DONE` — `BE-02` — Bidirectional invites, 4-step QR onboard, 7-boolean care_links (RG-1/RG-2/RG-6), audit_logs, and PairingAccessDeniedTest verified (16/16 PASS)
 - `2026-12-19T17:39:25.579Z` — `CLAIM` — `BE-03` claimed by **antigravity** on `ticket/be-03`
 - `2026-12-19T17:42:14.975Z` — `DONE` — `BE-03` — Encrypted meds/appointments (AES-256-GCM), Ramadan 2027 dose materializer, max-2 snooze, single DoseMissedEvent (RG-3), sync, and ScheduleAccessDeniedTest verified (19/19 PASS)
+- `2026-12-19T17:42:18.687Z` — `CLAIM` — `BE-04` claimed by **antigravity** on `ticket/be-04`
