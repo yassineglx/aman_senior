@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/voice_a11y/voice_and_a11y_engine.dart';
 import '../../design_system/aman_theme.dart';
+import '../voice_assistant/senior_voice_sheet.dart';
 import 'help_request_screen.dart';
 
 /// Isolated Senior Home bottom slot for FE-05 (Aide/SOS + Voice pill).
@@ -47,18 +48,8 @@ class AssistanceAndVoiceBarSlot extends ConsumerWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
             ),
             onPressed: () {
-              ref.read(voiceA11yEngineProvider).speakReminder(
-                    isAr ? 'كيف يمكنني مساعدتك اليوم؟' : 'Comment puis-je vous aider ?',
-                    locale: locale,
-                  );
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    isAr
-                        ? 'المساعد الصوتي دون إنترنت جاهز (FE-07)'
-                        : 'Assistant vocal hors-ligne prêt (FE-07)',
-                  ),
-                ),
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SeniorVoiceSheet()),
               );
             },
             icon: const Icon(Icons.mic_rounded, size: 22),

@@ -7,6 +7,7 @@ import '../../core/voice_a11y/voice_and_a11y_engine.dart';
 import '../../design_system/aman_theme.dart';
 import '../../design_system/senior_action_card_button.dart';
 import '../../design_system/senior_scaffold.dart';
+import 'senior_pin_reset_screen.dart';
 
 class SeniorPinAuthScreen extends ConsumerStatefulWidget {
   const SeniorPinAuthScreen({super.key});
@@ -178,6 +179,19 @@ class _SeniorPinAuthScreenState extends ConsumerState<SeniorPinAuthScreen> {
                 isAr ? 'تعبئة حساب تجريبي (الحاج أحمد)' : 'Préremplir démo (Hajj Ahmed • 1234)',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
+            ),
+            const SizedBox(height: 6),
+            TextButton.icon(
+              key: const Key('forgot_pin_button'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SeniorPinResetScreen(initialPhone: _phoneController.text),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.help_outline_rounded),
+              label: Text(isAr ? 'نسيت الرمز السري؟' : 'Code PIN oublié ?'),
             ),
           ],
         ),

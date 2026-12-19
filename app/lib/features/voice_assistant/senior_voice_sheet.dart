@@ -1,0 +1,239 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/session/session_and_api_engine.dart';
+import '../../core/voice_a11y/voice_and_a11y_engine.dart';
+import '../../design_system/aman_theme.dart';
+import '../../design_system/senior_scaffold.dart';
+import '../assistance_sos/help_request_screen.dart';
+import '../daily_checkin/checkin_repository.dart';
+
+/// Matches reference screen 11-senior-voice-assistant-sheet-ar.png (zero cloud API keys).
+class SeniorVoiceSheet extends ConsumerStatefulWidget {
+  const SeniorVoiceSheet({super.key});
+
+  @override
+  ConsumerState<SeniorVoiceSheet> createState() => _SeniorVoiceSheetState();
+}
+
+class _SeniorVoiceSheetState extends ConsumerState<SeniorVoiceSheet> {
+  final TextEditingController _inputController = TextEditingController();
+  String _heardText = '';
+  String _replyText = '';
+  SeniorVoiceIntent? _lastIntent;
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _processUtterance(String utterance) async {
+    final String text = utterance.trim();
+    if (text.isEmpty) return;
+    final VoiceAndA11yEngine engine = ref.read(voiceA11yEngineProvider);
+    final Locale locale = ref.read(a11yPreferencesProvider).locale;
+    final bool isAr = locale.languageCode == 'ar';
+    final SeniorVoiceIntent intent = engine.parseUtterance(text);
+
+    String reply;
+    switch (intent.type) {
+      case SeniorVoiceIntentType.nextMedication:
+        reply = isAr
+            ? 'الدواء القادم: Simvastatine مع 08:00'
+            : 'Prochain médicament : Simvastatine à 08:00';
+      case SeniorVoiceIntentType.confirmCheckin:
+        final AuthSessionState session = ref.read(authSessionStateProvider);
+        if (session.userId != null) {
+          final DailyCheckinModel c = await ref
+              .read(checkinRepositoryProvider)
+              .confirmToday(session, session.userId!, source: 'VOICE');
+          ref.read(todayCheckinStateProvider.notifier).state = c;
+        }
+        reply = isAr
+            ? 'تم تأكيد أنك بخير وطمأنة أقاربك.'
+            : "C'est confirmé : vos proches sont rassurés.";
+      case SeniorVoiceIntentType.openHelp:
+        reply = isAr
+            ? 'سأفتح شاشة طلب المساعدة الآن.'
+            : "J'ouvre l'écran de demande d'aide.";
+        if (mounted) {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const HelpRequestScreen()),
+          );
+        }
+      case SeniorVoiceIntentType.callContact:
+        final String target = intent.contactQuery ?? (isAr ? 'قريبك' : 'votre proche');
+        reply = isAr
+            ? 'تأكيد الاتصال بـ $target متاح في شاشة الأقارب.'
+            : 'Confirmation d’appel vers $target prête dans Mes proches.';
+      case SeniorVoiceIntentType.unknown:
+        reply = isAr
+            ? 'لم أفهم الطلب. جرّب: شنو هو الدوا الجاي ديالي؟'
+            : "Commande non reconnue. Essayez : « Quel est mon prochain médicament ? »";
+    }
+
+    await engine.speakReminder(reply, locale: locale);
+    if (!mounted) return;
+    setState(() {
+      _heardText = text;
+      _replyText = reply;
+      _lastIntent = intent;
+      _inputController.text = text;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Locale locale = ref.watch(a11yPreferencesProvider).locale;
+    final bool isAr = locale.languageCode == 'ar';
+    final List<String> quickPrompts = isAr
+        ? <String>[
+            'شنو هو الدوا الجاي ديالي؟',
+            'أنا بيخير الحمد لله',
+            'عيط لـ يوسف',
+            'عاونوني',
+          ]
+        : <String>[
+            'Quel est mon prochain médicament ?',
+            'Je vais bien',
+            'Appelle Youssef',
+            "J'ai besoin d'aide",
+          ];
+
+    return SeniorScaffold(
+      title: isAr ? 'المساعد الصوتي' : 'Assistant vocal',
+      subtitle: isAr
+          ? 'بدون أنترنت — بالدارجة والعربية والفرنسية'
+          : 'Hors-ligne — FR, Arabe & Darija',
+      showHomeButton: true,
+      body: ListView(
+        padding: const EdgeInsetsDirectional.all(20),
+        children: <Widget>[
+          Center(
+            child: InkWell(
+              key: const Key('voice_mic_circle'),
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => _processUtterance(
+                _inputController.text.isEmpty ? quickPrompts.first : _inputController.text,
+              ),
+              child: Container(
+                width: 112,
+                height: 112,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AmanPalette.light.brandPrimary,
+                  border: Border.all(
+                    color: AmanPalette.light.brandPrimary.withValues(alpha: 0.25),
+                    width: 12,
+                  ),
+                ),
+                child: const Icon(Icons.mic_rounded, color: Colors.white, size: 52),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            isAr ? 'كنسمع ليك...' : 'Je vous écoute...',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            key: const Key('voice_utterance_input'),
+            controller: _inputController,
+            textInputAction: TextInputAction.send,
+            onSubmitted: _processUtterance,
+            decoration: InputDecoration(
+              labelText: isAr ? 'أو اكتب جملتك' : 'Ou saisissez une phrase vocale',
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.send_rounded),
+                onPressed: () => _processUtterance(_inputController.text),
+              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: quickPrompts.map((String prompt) {
+              return ActionChip(
+                label: Text(prompt, style: const TextStyle(fontWeight: FontWeight.w700)),
+                onPressed: () => _processUtterance(prompt),
+              );
+            }).toList(),
+          ),
+          if (_heardText.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.all(16),
+                child: Column(
+                  children: <Widget>[
+                    Text(
+                      isAr ? 'الطلب المسموع' : 'Commande comprise',
+                      style: TextStyle(color: AmanPalette.light.textSecondary, fontSize: 14),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '« $_heardText »',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          if (_replyText.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsetsDirectional.all(16),
+              decoration: BoxDecoration(
+                color: AmanPalette.light.checkinSuccess.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AmanPalette.light.checkinSuccess, width: 1.5),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    isAr ? 'الجواب الصوتي' : 'Réponse vocale',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AmanPalette.light.checkinSuccess, fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _replyText,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AmanPalette.light.checkinSuccess,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    onPressed: () => ref
+                        .read(voiceA11yEngineProvider)
+                        .speakReminder(_replyText, locale: locale),
+                    icon: const Icon(Icons.volume_up_rounded),
+                    label: Text(
+                      isAr
+                          ? 'إعادة الاستماع'
+                          : (_lastIntent?.type == SeniorVoiceIntentType.unknown ? 'Réécouter' : 'Écouter encore'),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

@@ -51,6 +51,7 @@ class DefaultVoiceAndA11yEngine implements VoiceAndA11yEngine {
     final String normalized = utterance.toLowerCase().trim();
     if (normalized.contains('prochain') ||
         normalized.contains('médicament') ||
+        normalized.contains('medicament') ||
         normalized.contains('دوائي') ||
         normalized.contains('الدوا')) {
       return const SeniorVoiceIntent(SeniorVoiceIntentType.nextMedication);
@@ -59,6 +60,16 @@ class DefaultVoiceAndA11yEngine implements VoiceAndA11yEngine {
         normalized.contains('أنا بخير') ||
         normalized.contains('بيخير')) {
       return const SeniorVoiceIntent(SeniorVoiceIntentType.confirmCheckin);
+    }
+    if (normalized.startsWith('appelle ') ||
+        normalized.contains('اتصل بـ ') ||
+        normalized.contains('عيط لـ ')) {
+      final String target = normalized
+          .replaceFirst('appelle ', '')
+          .replaceFirst('اتصل بـ ', '')
+          .replaceFirst('عيط لـ ', '')
+          .trim();
+      return SeniorVoiceIntent(SeniorVoiceIntentType.callContact, contactQuery: target);
     }
     if (normalized.contains('aide') ||
         normalized.contains('مساعدة') ||

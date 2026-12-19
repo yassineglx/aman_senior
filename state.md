@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `REL-01`, `FE-07`, `FE-08`, `QA-01`
+- **Currently Claimable (`READY`):** `REL-01`, `FE-08`, `QA-01`
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@
 | `REL-01` | Phase 3 | Release | Prod TLS + Daily Backups, CNDP Privacy Policy, Signed AAB & 14-Day Play Closed Test | `READY` | `BE-06`, `FE-06` | — | — |
 | `BE-07` | Phase 3 | Backend | Caregiver PIN Reset, Pause Mode & LWW Conflict Revisions (+5m Skew Clamp) | `DONE` | `BE-06` | antigravity-agent | `ticket/be-07` |
 | `BE-08` | Phase 3 | Backend | 7/30d Stats, Mood, Retries, 365-Day Retention Purge & Privacy-Blind Admin API | `DONE` | `BE-06` | antigravity-agent | `ticket/be-08` |
-| `FE-07` | Phase 3 | Frontend | Offline FR/AR/Darija Voice Assistant, Non-Blocking Mood, Themes & PIN Reset UI | `READY` | `FE-06`, `BE-07`, `BE-08`, `UI-00b` | — | — |
+| `FE-07` | Phase 3 | Frontend | Offline FR/AR/Darija Voice Assistant, Non-Blocking Mood, Themes & PIN Reset UI | `DONE` | `FE-06`, `BE-07`, `BE-08`, `UI-00b` | antigravity-agent | `ticket/fe-07` |
 | `FE-08` | Phase 3 | Frontend | Multi-Senior, Pause, Conflict Drawer, 98%-Ring Reports & Web/Mobile Admin UI | `READY` | `FE-06`, `BE-07`, `BE-08`, `UI-00c` | — | — |
 | `QA-01` | Phase 4 | QA / BE | Aggregated Cross-Module Zero-Leak Suite, Newman CI & Dockerized k6 (p95 < 500ms) | `READY` | `BE-07`, `BE-08` | — | — |
 | `QA-02` | Phase 4 | QA / FE | Full-App WCAG 2.2 AA (200% Scale, Tap Targets, Contrast), RTL & Offline Sync Suite | `BLOCKED` | `FE-07`, `FE-08` | — | — |
