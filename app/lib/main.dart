@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/session/session_and_api_engine.dart';
 import 'core/voice_a11y/voice_and_a11y_engine.dart';
 import 'design_system/aman_theme.dart';
+import 'design_system/non_medical_disclaimer_card.dart';
+import 'design_system/senior_action_card_button.dart';
+import 'design_system/senior_scaffold.dart';
+import 'features/onboarding_auth/welcome_role_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'shells/admin_shell.dart';
 import 'shells/caregiver_shell.dart';
@@ -21,11 +25,18 @@ class AmanSeniorApp extends ConsumerWidget {
     final A11yPreferencesState prefs = ref.watch(a11yPreferencesProvider);
     final AuthSessionState session = ref.watch(authSessionStateProvider);
 
-    final Widget home = switch (session.role) {
-      AppUserRole.proche => const CaregiverShell(),
-      AppUserRole.admin => const AdminConsoleShell(),
-      AppUserRole.senior || null => const SeniorShell(),
-    };
+    final Widget home;
+    if (!session.isAuthenticated) {
+      home = const WelcomeRoleScreen();
+    } else if (!session.disclaimerAccepted) {
+      home = const _DisclaimerGateScreen();
+    } else {
+      home = switch (session.role) {
+        AppUserRole.proche => const CaregiverShell(),
+        AppUserRole.admin => const AdminConsoleShell(),
+        AppUserRole.senior || null => const SeniorShell(),
+      };
+    }
 
     return MaterialApp(
       title: 'Aman Senior',
@@ -52,6 +63,38 @@ class AmanSeniorApp extends ConsumerWidget {
         );
       },
       home: home,
+    );
+  }
+}
+
+class _DisclaimerGateScreen extends ConsumerWidget {
+  const _DisclaimerGateScreen();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AuthSessionState current = ref.watch(authSessionStateProvider);
+    return SeniorScaffold(
+      title: 'Information importante',
+      subtitle: 'Avant de commencer',
+      body: Padding(
+        padding: const EdgeInsetsDirectional.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const NonMedicalDisclaimerCard(),
+            const Spacer(),
+            SeniorActionCardButton(
+              icon: Icons.check_rounded,
+              label: "J'ai compris et j'accepte",
+              onPressed: () async {
+                final AuthSessionState updated =
+                    await ref.read(sessionAndApiEngineProvider).acceptDisclaimer(current);
+                ref.read(authSessionStateProvider.notifier).state = updated;
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
