@@ -29,7 +29,11 @@ app/android/.gradle/
 app/android/local.properties
 coverage/
 
-# Node / Playwright / OS
+# Node / Playwright / OS / Local Launcher Runtime
+.aman-runtime/
+backups/
+secrets/
+infra/tls/
 node_modules/
 .DS_Store
 Thumbs.db

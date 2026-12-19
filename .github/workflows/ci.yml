@@ -15,10 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run State CLI & OpenAPI Mock Server Tests
+      - name: Run State CLI, OpenAPI Mock & Web Proxy Launcher Tests
         run: |
           node --test scripts/state.test.mjs
           node --test scripts/mock-api-server.test.mjs
+          node --test scripts/serve-web.test.mjs
+          node --check scripts/start-aman.mjs
+          node --check scripts/stop-aman.mjs
           node scripts/state.mjs status
 
   backend-ci:

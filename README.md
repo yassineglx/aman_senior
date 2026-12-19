@@ -91,6 +91,17 @@ The project is engineered to run out-of-the-box on **Windows, macOS, and Linux**
 - **Flutter SDK** (`>= 3.24` / Dart `>= 3.5`)
 - *(Optional)* **JDK 21** — only needed if you want native backend hot-reload outside Docker (`mvnw` / `mvnw.cmd` is included, so Maven installation is never required).
 
+### Fastest Way — 1-Click Universal Launcher (Works on Windows, macOS & Linux!)
+
+A single cross-OS launcher automatically detects your environment (**Java 21 local Spring Boot** → **Docker Compose** → **zero-dependency OpenAPI Mock**), skips occupied ports (e.g. if `:8080` is busy), builds Flutter Web with a same-origin API proxy (zero CORS issues), starts both backend and web UI, verifies health, and opens your browser:
+
+- **Windows (double-click):** `start-aman.bat`
+- **Windows (PowerShell):** `.\start-aman.ps1` *(stop: `.\stop-aman.ps1`)*
+- **macOS / Linux:** `chmod +x start-aman.sh stop-aman.sh && ./start-aman.sh` *(stop: `./stop-aman.sh`)*
+- **Any OS (Node.js directly):** `node scripts/start-aman.mjs` *(stop: `node scripts/stop-aman.mjs`)*
+
+Optional flags: `--mode=auto|local|docker|mock`, `--api-port=8085`, `--web-port=3000`, `--rebuild`, `--no-open`, `--detach`.
+
 ### Option A — 1-Command Docker Stack (Postgres 16 + Mailpit + `:8081` OpenAPI Mock + `:8080` Backend)
 
 ```bash

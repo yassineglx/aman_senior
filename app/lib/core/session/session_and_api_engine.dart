@@ -66,22 +66,26 @@ class AuthSessionState {
   }
 }
 
-/// Deep Engine 1: SessionAndApiEngine (Dio client with Bearer JWT + silent refresh against :8080 or :8081 mock).
+/// Deep Engine 1: SessionAndApiEngine (Dio client with Bearer JWT + silent refresh against :8080, :8081 mock, or SAME_ORIGIN web proxy).
 class SessionAndApiEngine {
   SessionAndApiEngine({String? baseUrl, Dio? dio})
       : dio = dio ??
             Dio(
               BaseOptions(
-                baseUrl: baseUrl ??
-                    const String.fromEnvironment(
-                      'API_BASE_URL',
-                      defaultValue: 'http://localhost:8080',
-                    ),
+                baseUrl: baseUrl ?? _resolveDefaultBaseUrl(),
                 connectTimeout: const Duration(seconds: 10),
                 receiveTimeout: const Duration(seconds: 15),
                 headers: const <String, Object?>{'Content-Type': 'application/json'},
               ),
             );
+
+  static String _resolveDefaultBaseUrl() {
+    const String configured = String.fromEnvironment(
+      'API_BASE_URL',
+      defaultValue: 'http://localhost:8080',
+    );
+    return configured == 'SAME_ORIGIN' ? '' : configured;
+  }
 
   final Dio dio;
 
