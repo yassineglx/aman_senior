@@ -44,14 +44,21 @@ class _QuickContactsSlotCardState extends ConsumerState<QuickContactsSlotCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: <Widget>[
             Text(
               isAr ? 'اتصل بقريب' : 'Appeler un proche',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(64, 48),
+                tapTargetSize: MaterialTapTargetSize.padded,
+              ),
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const HelpRequestScreen()),

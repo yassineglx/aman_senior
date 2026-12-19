@@ -58,6 +58,7 @@ class SeniorShell extends ConsumerWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             IconButton(
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                               tooltip: isAr ? 'الأقارب' : 'Proches',
                               onPressed: () {
                                 Navigator.of(context).push(
@@ -67,6 +68,7 @@ class SeniorShell extends ConsumerWidget {
                               icon: const Icon(Icons.group_rounded, color: Colors.white),
                             ),
                             IconButton(
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                               tooltip: isAr ? 'الإعدادات' : 'Réglages',
                               onPressed: () {
                                 Navigator.of(context).push(
@@ -81,7 +83,8 @@ class SeniorShell extends ConsumerWidget {
                               style: TextButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 backgroundColor: Colors.white.withValues(alpha: 0.18),
-                                minimumSize: const Size(48, 40),
+                                minimumSize: const Size(52, 48),
+                                tapTargetSize: MaterialTapTargetSize.padded,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(999),
                                 ),

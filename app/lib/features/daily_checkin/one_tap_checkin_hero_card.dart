@@ -278,17 +278,21 @@ class _OneTapCheckinHeroCardState extends ConsumerState<OneTapCheckinHeroCard> {
                 ),
               ],
               const SizedBox(height: 10),
-              Row(
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: <Widget>[
                   for (final (String moodKey, String emoji, String labelFr, String labelAr) in <(String, String, String, String)>[
                     ('GOOD', '😊', 'Bien', 'بخير'),
                     ('NEUTRAL', '😐', 'Moyen', 'متوسط'),
                     ('TIRED', '😔', 'Fatigué', 'متعب'),
-                  ]) ...<Widget>[
-                    if (moodKey != 'GOOD') const SizedBox(width: 6),
-                    Expanded(
+                  ])
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 72, minHeight: 48),
                       child: ChoiceChip(
                         key: Key('mood_strip_$moodKey'),
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                         label: Text(
                           '$emoji ${isAr ? labelAr : labelFr}',
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
@@ -305,7 +309,6 @@ class _OneTapCheckinHeroCardState extends ConsumerState<OneTapCheckinHeroCard> {
                         },
                       ),
                     ),
-                  ],
                 ],
               ),
             ],

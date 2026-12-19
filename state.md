@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `QA-02`
+- **Currently Claimable (`READY`):** _None_
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -33,7 +33,7 @@
 | `FE-07` | Phase 3 | Frontend | Offline FR/AR/Darija Voice Assistant, Non-Blocking Mood, Themes & PIN Reset UI | `DONE` | `FE-06`, `BE-07`, `BE-08`, `UI-00b` | antigravity-agent | `ticket/fe-07` |
 | `FE-08` | Phase 3 | Frontend | Multi-Senior, Pause, Conflict Drawer, 98%-Ring Reports & Web/Mobile Admin UI | `DONE` | `FE-06`, `BE-07`, `BE-08`, `UI-00c` | antigravity-agent | `ticket/fe-08` |
 | `QA-01` | Phase 4 | QA / BE | Aggregated Cross-Module Zero-Leak Suite, Newman CI & Dockerized k6 (p95 < 500ms) | `DONE` | `BE-07`, `BE-08` | antigravity-agent | `ticket/qa-01` |
-| `QA-02` | Phase 4 | QA / FE | Full-App WCAG 2.2 AA (200% Scale, Tap Targets, Contrast), RTL & Offline Sync Suite | `READY` | `FE-07`, `FE-08` | — | — |
+| `QA-02` | Phase 4 | QA / FE | Full-App WCAG 2.2 AA (200% Scale, Tap Targets, Contrast), RTL & Offline Sync Suite | `DONE` | `FE-07`, `FE-08` | antigravity-agent | `ticket/qa-02` |
 | `DOCS-01` | Phase 4 | Docs | Final EMSI PFA Test Report, Verified Traceability Matrix, Manual & Soutenance Playbook | `BLOCKED` | `DOCS-00`, `REL-01`, `QA-01`, `QA-02` | — | — |
 
 ---
