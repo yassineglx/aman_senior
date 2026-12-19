@@ -65,7 +65,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -82,20 +82,19 @@ jobs:
         working-directory: app
         run: |
           keytool -genkeypair -v \
-            -keystore /tmp/aman-ci-upload.jks \
-            -storetype JKS \
+            -keystore /tmp/aman-ci-upload.p12 \
+            -storetype PKCS12 \
             -keyalg RSA -keysize 2048 -validity 365 \
             -alias aman-senior-release \
             -storepass CiKeyStorePass123! \
-            -keypass CiKeyStorePass123! \
             -dname "CN=Aman Senior CI, OU=5IIR, O=EMSI, L=Casablanca, C=MA"
-          AMAN_KEYSTORE_PATH=/tmp/aman-ci-upload.jks \
+          AMAN_KEYSTORE_PATH=/tmp/aman-ci-upload.p12 \
           AMAN_KEYSTORE_PASSWORD=CiKeyStorePass123! \
           AMAN_KEY_ALIAS=aman-senior-release \
           AMAN_KEY_PASSWORD=CiKeyStorePass123! \
-          flutter build appbundle --release
+          flutter build appbundle --release -v
           test -f build/app/outputs/bundle/release/app-release.aab
-          jarsigner -verify build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify -certs build/app/outputs/bundle/release/app-release.aab
 
   rel01-prod-tls-and-backup-ci:
     name: Prod Crypto Fail-Fast, Nginx TLS 1.3 & PostgreSQL Backup Restore Drill
