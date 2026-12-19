@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.UUID;
 
 public interface IdentityFacade {
+    SeniorProfileView getSeniorProfile(UUID seniorId);
+
     void assertAccess(UUID actorId, Role actorRole, UUID targetSeniorId, CarePermission requiredPermission);
 
     Set<CarePermission> getGrantedPermissions(UUID caregiverId, UUID seniorId);

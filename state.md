@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `UI-00b`, `UI-00c`, `BE-01`, `FE-01`
+- **Currently Claimable (`READY`):** `UI-00b`, `UI-00c`, `BE-02`, `FE-01`
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -15,8 +15,8 @@
 | `UI-00a` | Phase 1 | Design | Batch A Reference PNGs (01, 02, 05) — Unblocks FE-01 & FE-02 (24h SLA) | `DONE` | — | phase1-bootstrap | `ticket/ui-00a` |
 | `UI-00b` | Phase 2 | Design | Batch B Senior Core Reference PNGs (03, 04, 06..11) (24h SLA) | `READY` | `UI-00a` | — | — |
 | `UI-00c` | Phase 2 | Design | Batch C Caregiver & Admin Reference PNGs (12..16) (24h SLA) | `READY` | `UI-00a` | — | — |
-| `BE-01` | Phase 2 | Backend | Identity, Auth, Lockout, Disclaimer, CNDP & IdentityAccessDeniedTest | `READY` | `BE-00`, `DOCS-00` | — | — |
-| `BE-02` | Phase 2 | Backend | Bidirectional Pairing, 7-Toggle+Rank Permissions, Audit & PairingAccessDeniedTest | `BLOCKED` | `BE-01` | — | — |
+| `BE-01` | Phase 2 | Backend | Identity, Auth, Lockout, Disclaimer, CNDP & IdentityAccessDeniedTest | `DONE` | `BE-00`, `DOCS-00` | antigravity | `ticket/be-01` |
+| `BE-02` | Phase 2 | Backend | Bidirectional Pairing, 7-Toggle+Rank Permissions, Audit & PairingAccessDeniedTest | `READY` | `BE-01` | — | — |
 | `BE-03` | Phase 2 | Backend | Encrypted Meds (V301), Ramadan Dose State Machine, Appointments & ScheduleAccessDeniedTest | `BLOCKED` | `BE-02` | — | — |
 | `BE-04` | Phase 2 | Backend | 1-Tap Check-in + 60s Undo (V401), Ramadan Absence Escalation & WellbeingAccessDeniedTest | `BLOCKED` | `BE-02` | — | — |
 | `BE-05` | Phase 2 | Backend | Visual Contacts, Help Lifecycle, Urgent SOS (V501) & AssistanceAccessDeniedTest | `BLOCKED` | `BE-02` | — | — |
