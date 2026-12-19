@@ -47,3 +47,4 @@
 - `2026-12-19T19:20:38.727Z` — `DONE` — `BE-08` — Permission-filtered 7/30d stats, privacy-blind Admin API, exponential notification retries, 365-day CNDP retention cleanup & AdminAccessDeniedTest
 - `2026-12-19T19:20:43.587Z` — `CLAIM` — `FE-07` claimed by **antigravity-agent** on `ticket/fe-07`
 - `2026-12-19T19:22:03.105Z` — `DONE` — `FE-07` — Offline FR/AR/Darija 4-intent voice sheet, non-blocking post-check-in mood strip & caregiver-validated PIN reset screen
+- `2026-12-19T19:22:06.704Z` — `CLAIM` — `FE-08` claimed by **antigravity-agent** on `ticket/fe-08`
