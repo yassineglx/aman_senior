@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `FE-03`, `FE-04`, `FE-05`, `BE-07`, `BE-08`
+- **Currently Claimable (`READY`):** `FE-04`, `FE-05`, `BE-07`, `BE-08`
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@
 | `BE-06` | Phase 2 | Backend | Real FCM + SSE + WhatsApp/SMS/Email Alerts, Sole MISSED_DOSE Owner & Masked Overview | `DONE` | `BE-03`, `BE-04`, `BE-05` | antigravity | `ticket/be-06` |
 | `FE-01` | Phase 2 | Frontend | Onboarding, Consent/Disclaimer, Senior PIN Auth & CNDP Settings UI | `DONE` | `FE-00`, `DOCS-00`, `UI-00a` | antigravity | `ticket/fe-01` |
 | `FE-02` | Phase 2 | Frontend | Bidirectional Pairing, 4-Step QR Onboard & 7-Toggle Permissions UI | `DONE` | `FE-01`, `DOCS-00`, `UI-00a` | antigravity | `ticket/fe-02` |
-| `FE-03` | Phase 2 | Frontend | Offline Meds Slot, Ramadan 64-Slot Local Alarms, Pill Icons & OEM Device Log | `READY` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
+| `FE-03` | Phase 2 | Frontend | Offline Meds Slot, Ramadan 64-Slot Local Alarms, Pill Icons & OEM Device Log | `DONE` | `FE-01`, `DOCS-00`, `UI-00b` | antigravity | `ticket/fe-03` |
 | `FE-04` | Phase 2 | Frontend | Snug-Style 1-Tap Check-in Slot + 10s Non-Blocking Undo & Calendar UI | `READY` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
 | `FE-05` | Phase 2 | Frontend | Quick Contacts (tel:/wa.me) & Help/SOS Slots UI | `READY` | `FE-01`, `DOCS-00`, `UI-00b` | — | — |
 | `FE-06` | Phase 2 | Frontend | Caregiver Masked Dashboard, Live FCM+SSE Alerts & Real-Phone Closed-App Log (MVP GATE) | `BLOCKED` | `FE-02`, `FE-03`, `FE-04`, `FE-05`, `BE-06`, `UI-00c` | — | — |
