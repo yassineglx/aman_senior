@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 @Service
 class ScheduleService {
 
+    private static final Duration MAX_CLIENT_CLOCK_SKEW = Duration.ofMinutes(5);
     private static final Set<String> FORM_ICONS = Set.of(
             "TABLET_ROUND", "PILL_OVAL", "CAPSULE", "INHALER", "DROPS", "INJECTION", "PATCH"
     );
@@ -42,6 +43,7 @@ class ScheduleService {
     private final MedicationRepository medicationRepository;
     private final DoseEventRepository doseEventRepository;
     private final AppointmentRepository appointmentRepository;
+    private final EntityRevisionRepository revisionRepository;
     private final IdentityFacade identityFacade;
     private final ObjectMapper objectMapper;
     private final TimeProvider timeProvider;
@@ -51,6 +53,7 @@ class ScheduleService {
             MedicationRepository medicationRepository,
             DoseEventRepository doseEventRepository,
             AppointmentRepository appointmentRepository,
+            EntityRevisionRepository revisionRepository,
             IdentityFacade identityFacade,
             ObjectMapper objectMapper,
             TimeProvider timeProvider,
@@ -59,6 +62,7 @@ class ScheduleService {
         this.medicationRepository = medicationRepository;
         this.doseEventRepository = doseEventRepository;
         this.appointmentRepository = appointmentRepository;
+        this.revisionRepository = revisionRepository;
         this.identityFacade = identityFacade;
         this.objectMapper = objectMapper;
         this.timeProvider = timeProvider;
@@ -96,7 +100,21 @@ class ScheduleService {
             Short graceMinutes,
             Short snoozeMinutes,
             String ringtoneKey,
-            Boolean notifyCaregiversOnMissed
+            Boolean notifyCaregiversOnMissed,
+            Long expectedVersion,
+            Instant clientUpdatedAt
+    ) {}
+
+    record EntityRevisionDto(
+            UUID id,
+            String entityType,
+            UUID entityId,
+            long version,
+            String snapshotJson,
+            UUID displacedBy,
+            String reason,
+            Instant effectiveClientUpdatedAt,
+            Instant createdAt
     ) {}
 
     record MedicationDto(
@@ -118,7 +136,8 @@ class ScheduleService {
             boolean notifyCaregiversOnMissed,
             boolean active,
             boolean lastModifiedByCaregiver,
-            long version
+            long version,
+            boolean conflictDetected
     ) {}
 
     record DoseActionRequest(UUID doseId, UUID medicationId, Instant scheduledAt, Instant actionAt) {}
@@ -146,7 +165,9 @@ class ScheduleService {
             String location,
             String motif,
             List<Integer> remindOffsetsMinutes,
-            String status
+            String status,
+            Long expectedVersion,
+            Instant clientUpdatedAt
     ) {}
 
     record AppointmentDto(
@@ -158,7 +179,8 @@ class ScheduleService {
             List<Integer> remindOffsetsMinutes,
             String status,
             boolean lastModifiedByCaregiver,
-            long version
+            long version,
+            boolean conflictDetected
     ) {}
 
     @Transactional(readOnly = true)
@@ -235,6 +257,22 @@ class ScheduleService {
                 .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "MEDICATION_NOT_FOUND", "Medication not found"));
         identityFacade.assertAccess(actor.userId(), actor.role(), med.getSeniorId(), CarePermission.CAN_EDIT_REMINDERS);
 
+        Instant now = timeProvider.now();
+        Instant effectiveClientTs = clampClientTimestamp(req.clientUpdatedAt(), now);
+        boolean conflict = req.expectedVersion() != null && req.expectedVersion() < med.getVersion();
+
+        if (conflict) {
+            if (effectiveClientTs.isBefore(med.getUpdatedAt())) {
+                // Incoming edit loses LWW: keep server version intact, archive incoming snapshot encrypted!
+                saveRevision("MEDICATION", med.getId(), med.getSeniorId(), med.getVersion(),
+                        writeJson(req), actor.userId(), "LWW_INCOMING_DISCARDED", effectiveClientTs, now);
+                return toMedDto(med, true);
+            }
+            // Incoming edit wins LWW (or equal): archive displaced server version first!
+            saveRevision("MEDICATION", med.getId(), med.getSeniorId(), med.getVersion(),
+                    writeJson(toMedDto(med, false)), actor.userId(), "LWW_SERVER_DISPLACED", effectiveClientTs, now);
+        }
+
         if (req.name() != null && !req.name().isBlank()) med.setName(req.name().trim());
         if (req.dosageNote() != null) med.setDosageNote(req.dosageNote());
         if (req.optionalNote() != null) med.setOptionalNote(req.optionalNote());
@@ -254,7 +292,6 @@ class ScheduleService {
         if (req.ringtoneKey() != null) med.setRingtoneKey(req.ringtoneKey());
         if (req.notifyCaregiversOnMissed() != null) med.setNotifyCaregiversOnMissed(req.notifyCaregiversOnMissed());
 
-        Instant now = timeProvider.now();
         med.setLastModifiedByCaregiver(actor.role() == Role.PROCHE);
         med.setVersion(med.getVersion() + 1);
         med.setUpdatedBy(actor.userId());
@@ -265,7 +302,16 @@ class ScheduleService {
                     med.getSeniorId(), actor.userId(), "MEDICATION", med.getId(), now
             ));
         }
-        return toMedDto(med);
+        return toMedDto(med, conflict);
+    }
+
+    @Transactional(readOnly = true)
+    List<EntityRevisionDto> listMedicationRevisions(AuthenticatedPrincipal actor, UUID medicationId) {
+        MedicationEntity med = medicationRepository.findById(medicationId)
+                .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "MEDICATION_NOT_FOUND", "Medication not found"));
+        identityFacade.assertAccess(actor.userId(), actor.role(), med.getSeniorId(), CarePermission.CAN_VIEW_MEDICATIONS);
+        return revisionRepository.findByEntityTypeAndEntityIdOrderByCreatedAtDesc("MEDICATION", medicationId)
+                .stream().map(this::toRevisionDto).toList();
     }
 
     @Transactional
@@ -401,6 +447,21 @@ class ScheduleService {
         AppointmentEntity a = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "APPOINTMENT_NOT_FOUND", "Appointment not found"));
         identityFacade.assertAccess(actor.userId(), actor.role(), a.getSeniorId(), CarePermission.CAN_EDIT_REMINDERS);
+
+        Instant now = timeProvider.now();
+        Instant effectiveClientTs = clampClientTimestamp(req.clientUpdatedAt(), now);
+        boolean conflict = req.expectedVersion() != null && req.expectedVersion() < a.getVersion();
+
+        if (conflict) {
+            if (effectiveClientTs.isBefore(a.getUpdatedAt())) {
+                saveRevision("APPOINTMENT", a.getId(), a.getSeniorId(), a.getVersion(),
+                        writeJson(req), actor.userId(), "LWW_INCOMING_DISCARDED", effectiveClientTs, now);
+                return toApptDto(a, true);
+            }
+            saveRevision("APPOINTMENT", a.getId(), a.getSeniorId(), a.getVersion(),
+                    writeJson(toApptDto(a, false)), actor.userId(), "LWW_SERVER_DISPLACED", effectiveClientTs, now);
+        }
+
         if (req.scheduledAt() != null) a.setScheduledAt(req.scheduledAt());
         if (req.location() != null && !req.location().isBlank()) a.setLocation(req.location().trim());
         if (req.motif() != null && !req.motif().isBlank()) a.setMotif(req.motif().trim());
@@ -411,8 +472,17 @@ class ScheduleService {
         a.setLastModifiedByCaregiver(actor.role() == Role.PROCHE);
         a.setVersion(a.getVersion() + 1);
         a.setUpdatedBy(actor.userId());
-        a.setUpdatedAt(timeProvider.now());
-        return toApptDto(a);
+        a.setUpdatedAt(now);
+        return toApptDto(a, conflict);
+    }
+
+    @Transactional(readOnly = true)
+    List<EntityRevisionDto> listAppointmentRevisions(AuthenticatedPrincipal actor, UUID appointmentId) {
+        AppointmentEntity a = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "APPOINTMENT_NOT_FOUND", "Appointment not found"));
+        identityFacade.assertAccess(actor.userId(), actor.role(), a.getSeniorId(), CarePermission.CAN_VIEW_APPOINTMENTS);
+        return revisionRepository.findByEntityTypeAndEntityIdOrderByCreatedAtDesc("APPOINTMENT", appointmentId)
+                .stream().map(this::toRevisionDto).toList();
     }
 
     @Transactional
@@ -514,6 +584,10 @@ class ScheduleService {
     }
 
     MedicationDto toMedDto(MedicationEntity m) {
+        return toMedDto(m, false);
+    }
+
+    MedicationDto toMedDto(MedicationEntity m, boolean conflictDetected) {
         return new MedicationDto(
                 m.getId(), m.getSeniorId(), m.getName(), m.getDosageNote(), m.getOptionalNote(),
                 m.getFormIconKey(), m.getFrequencyType(),
@@ -521,7 +595,7 @@ class ScheduleService {
                 m.getIntervalHours(), readStringList(m.getTimesOfDayJson()),
                 m.getStartDate(), m.getEndDate(), m.getGraceMinutes(), m.getSnoozeMinutes(),
                 m.getRingtoneKey(), m.isNotifyCaregiversOnMissed(), m.isActive(),
-                m.isLastModifiedByCaregiver(), m.getVersion()
+                m.isLastModifiedByCaregiver(), m.getVersion(), conflictDetected
         );
     }
 
@@ -533,9 +607,55 @@ class ScheduleService {
     }
 
     AppointmentDto toApptDto(AppointmentEntity a) {
+        return toApptDto(a, false);
+    }
+
+    AppointmentDto toApptDto(AppointmentEntity a, boolean conflictDetected) {
         return new AppointmentDto(
                 a.getId(), a.getSeniorId(), a.getScheduledAt(), a.getLocation(), a.getMotif(),
-                readIntList(a.getRemindOffsetsJson()), a.getStatus(), a.isLastModifiedByCaregiver(), a.getVersion()
+                readIntList(a.getRemindOffsetsJson()), a.getStatus(), a.isLastModifiedByCaregiver(),
+                a.getVersion(), conflictDetected
+        );
+    }
+
+    private Instant clampClientTimestamp(Instant clientUpdatedAt, Instant serverNow) {
+        if (clientUpdatedAt == null) {
+            return serverNow;
+        }
+        Instant maxAllowed = serverNow.plus(MAX_CLIENT_CLOCK_SKEW);
+        return clientUpdatedAt.isAfter(maxAllowed) ? maxAllowed : clientUpdatedAt;
+    }
+
+    private void saveRevision(
+            String entityType,
+            UUID entityId,
+            UUID seniorId,
+            long version,
+            String snapshotJson,
+            UUID displacedBy,
+            String reason,
+            Instant effectiveClientTs,
+            Instant now
+    ) {
+        EntityRevisionEntity rev = new EntityRevisionEntity();
+        rev.setId(UUID.randomUUID());
+        rev.setEntityType(entityType);
+        rev.setEntityId(entityId);
+        rev.setSeniorId(seniorId);
+        rev.setVersion(version);
+        rev.setSnapshotJson(snapshotJson);
+        rev.setDisplacedBy(displacedBy);
+        rev.setReason(reason);
+        rev.setEffectiveClientUpdatedAt(effectiveClientTs);
+        rev.setCreatedAt(now);
+        revisionRepository.save(rev);
+    }
+
+    private EntityRevisionDto toRevisionDto(EntityRevisionEntity r) {
+        return new EntityRevisionDto(
+                r.getId(), r.getEntityType(), r.getEntityId(), r.getVersion(),
+                r.getSnapshotJson(), r.getDisplacedBy(), r.getReason(),
+                r.getEffectiveClientUpdatedAt(), r.getCreatedAt()
         );
     }
 

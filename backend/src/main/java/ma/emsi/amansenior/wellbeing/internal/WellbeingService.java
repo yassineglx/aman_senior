@@ -191,7 +191,11 @@ class WellbeingService {
         if (req.graceMinutes() > 0) s.setGraceMinutes(req.graceMinutes());
         if (req.escalationStepMinutes() > 0) s.setEscalationStepMinutes(req.escalationStepMinutes());
         if (req.pauseEnd() != null) {
-            s.setPauseStart(req.pauseStart() == null ? timeProvider.now() : req.pauseStart());
+            Instant effectiveStart = req.pauseStart() == null ? timeProvider.now() : req.pauseStart();
+            if (!req.pauseEnd().isAfter(effectiveStart)) {
+                throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_PAUSE_WINDOW", "pauseEnd must be strictly after pauseStart");
+            }
+            s.setPauseStart(effectiveStart);
             s.setPauseEnd(req.pauseEnd());
             s.setPauseReason(req.pauseReason());
         } else if (req.pauseStart() == null && req.pauseReason() == null) {

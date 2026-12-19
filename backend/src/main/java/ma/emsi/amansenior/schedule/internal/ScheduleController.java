@@ -66,6 +66,14 @@ class ScheduleController {
         scheduleService.deactivateMedication(actor, medicationId);
     }
 
+    @GetMapping("/medications/{medicationId}/revisions")
+    List<ScheduleService.EntityRevisionDto> listMedicationRevisions(
+            @AuthenticationPrincipal AuthenticatedPrincipal actor,
+            @PathVariable UUID medicationId
+    ) {
+        return scheduleService.listMedicationRevisions(actor, medicationId);
+    }
+
     @GetMapping("/seniors/{seniorId}/doses")
     List<ScheduleService.DoseEventDto> listDoses(
             @AuthenticationPrincipal AuthenticatedPrincipal actor,
@@ -127,6 +135,14 @@ class ScheduleController {
             @PathVariable UUID appointmentId
     ) {
         scheduleService.cancelAppointment(actor, appointmentId);
+    }
+
+    @GetMapping("/appointments/{appointmentId}/revisions")
+    List<ScheduleService.EntityRevisionDto> listAppointmentRevisions(
+            @AuthenticationPrincipal AuthenticatedPrincipal actor,
+            @PathVariable UUID appointmentId
+    ) {
+        return scheduleService.listAppointmentRevisions(actor, appointmentId);
     }
 
     @GetMapping("/seniors/{seniorId}/sync")
