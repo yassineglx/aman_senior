@@ -30,3 +30,4 @@
 - `2026-12-19T17:50:31.675Z` — `CLAIM` — `FE-01` claimed by **antigravity** on `ticket/fe-01`
 - `2026-12-19T17:52:23.505Z` — `DONE` — `FE-01` — Design system, SessionAndApiEngine, WelcomeRoleScreen, SeniorPinAuthScreen (>=64dp keys, Arabic digit norm), CaregiverAuthScreen, ProfileCndpSettingsScreen verified (0 lint issues, 7/7 tests PASS)
 - `2026-12-19T17:52:26.649Z` — `CLAIM` — `FE-02` claimed by **antigravity** on `ticket/fe-02`
+- `2026-12-19T18:13:48.247Z` — `DONE` — `FE-02` — PairingHubScreen (8-char code + QR payload), SeniorCaregiverPermissionsScreen (7 toggles all OFF, RG-1 missed-dose constraint, rank 1..5, BinaryConfirmDialog revoke) verified (0 lint issues, 8/8 tests PASS)
