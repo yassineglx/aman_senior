@@ -1,7 +1,9 @@
 package ma.emsi.amansenior.identity.internal;
 
+import ma.emsi.amansenior.shared.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,4 +15,6 @@ interface UserRepository extends JpaRepository<UserEntity, UUID> {
     boolean existsByPhone(String phone);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    List<UserEntity> findByRoleAndStatus(Role role, String status);
 }
