@@ -20,8 +20,9 @@
     "docs/design/references/15-caregiver-stats-adherence-dark-fr.png",
     "docs/design/references/16-admin-console-web-fr.png"
   ],
-  "intrinsicStatus": "IN_PROGRESS",
+  "intrinsicStatus": "DONE",
   "owner": "antigravity-agent",
   "branch": "ticket/fe-08",
-  "claimedAt": "2026-12-19T19:22:06.704Z"
+  "claimedAt": "2026-12-19T19:22:06.704Z",
+  "completedAt": "2026-12-19T19:24:02.948Z"
 }
