@@ -18,8 +18,9 @@
     "docs/design/references/02-senior-pin-qr-login-ar.png",
     "docs/design/references/05-senior-pairing-permissions-fr.png"
   ],
-  "intrinsicStatus": "IN_PROGRESS",
+  "intrinsicStatus": "DONE",
   "owner": "antigravity",
   "branch": "ticket/fe-02",
-  "claimedAt": "2026-12-19T17:52:26.649Z"
+  "claimedAt": "2026-12-19T17:52:26.649Z",
+  "completedAt": "2026-12-19T18:13:48.247Z"
 }
