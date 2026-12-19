@@ -216,12 +216,13 @@ class ScheduleAndRamadanDoseTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.errorCode").value("MAX_SNOOZE_REACHED"));
 
-        // Missed dose tick transitions overdue dose ONCE and only once (RG-3)
-        Instant overdueTime = Instant.parse(scheduledAt1).plus(Duration.ofMinutes(95));
-        Duration delta = Duration.between(timeProvider.now(), overdueTime);
-        if (delta.isPositive()) {
-            timeProvider.advanceBy(delta);
+        // Missed dose tick transitions overdue dose ONCE and only once (RG-3), regardless of wall-clock test run hour
+        Instant base = Instant.parse(scheduledAt1);
+        if (timeProvider.now().isAfter(base)) {
+            base = timeProvider.now();
         }
+        Instant overdueTime = base.plus(Duration.ofMinutes(95));
+        timeProvider.advanceBy(Duration.between(timeProvider.now(), overdueTime));
         int first = scheduleFacade.runMissedDoseEvaluationTick();
         int second = scheduleFacade.runMissedDoseEvaluationTick();
         assertThat(first).isGreaterThanOrEqualTo(1);

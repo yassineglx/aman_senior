@@ -4,7 +4,7 @@
 > Authoritative ticket state lives in isolated per-ticket files under [`state/tickets/<ID>.json`](./state/tickets/) to guarantee **zero Git merge conflicts** across parallel branches.
 > Always run **`node scripts/state.mjs status`** for live computed `READY` / `STALE (>48h)` / `PROVISIONAL_UI (>24h)` state, and see [`state/blockers.md`](./state/blockers.md) for any cross-stack contract issues.
 
-- **Currently Claimable (`READY`):** `REL-01`, `QA-01`, `QA-02`
+- **Currently Claimable (`READY`):** `QA-02`
 
 | ID | Phase | Stack | Vertical Slice Title | Computed Status | Blocked By | Owner | Branch |
 |---|---|---|---|---|---|---|---|
@@ -27,12 +27,12 @@
 | `FE-04` | Phase 2 | Frontend | Snug-Style 1-Tap Check-in Slot + 10s Non-Blocking Undo & Calendar UI | `DONE` | `FE-01`, `DOCS-00`, `UI-00b` | antigravity-agent | `ticket/fe-04` |
 | `FE-05` | Phase 2 | Frontend | Quick Contacts (tel:/wa.me) & Help/SOS Slots UI | `DONE` | `FE-01`, `DOCS-00`, `UI-00b` | antigravity-agent | `ticket/fe-05` |
 | `FE-06` | Phase 2 | Frontend | Caregiver Masked Dashboard, Live FCM+SSE Alerts & Real-Phone Closed-App Log (MVP GATE) | `DONE` | `FE-02`, `FE-03`, `FE-04`, `FE-05`, `BE-06`, `UI-00c` | antigravity-agent | `ticket/fe-06` |
-| `REL-01` | Phase 3 | Release | Prod TLS + Daily Backups, CNDP Privacy Policy, Signed AAB & 14-Day Play Closed Test | `READY` | `BE-06`, `FE-06` | — | — |
+| `REL-01` | Phase 3 | Release | Prod TLS + Daily Backups, CNDP Privacy Policy, Signed AAB & 14-Day Play Closed Test | `IN_PROGRESS` | `BE-06`, `FE-06` | antigravity-agent | `ticket/rel-01` |
 | `BE-07` | Phase 3 | Backend | Caregiver PIN Reset, Pause Mode & LWW Conflict Revisions (+5m Skew Clamp) | `DONE` | `BE-06` | antigravity-agent | `ticket/be-07` |
 | `BE-08` | Phase 3 | Backend | 7/30d Stats, Mood, Retries, 365-Day Retention Purge & Privacy-Blind Admin API | `DONE` | `BE-06` | antigravity-agent | `ticket/be-08` |
 | `FE-07` | Phase 3 | Frontend | Offline FR/AR/Darija Voice Assistant, Non-Blocking Mood, Themes & PIN Reset UI | `DONE` | `FE-06`, `BE-07`, `BE-08`, `UI-00b` | antigravity-agent | `ticket/fe-07` |
 | `FE-08` | Phase 3 | Frontend | Multi-Senior, Pause, Conflict Drawer, 98%-Ring Reports & Web/Mobile Admin UI | `DONE` | `FE-06`, `BE-07`, `BE-08`, `UI-00c` | antigravity-agent | `ticket/fe-08` |
-| `QA-01` | Phase 4 | QA / BE | Aggregated Cross-Module Zero-Leak Suite, Newman CI & Dockerized k6 (p95 < 500ms) | `READY` | `BE-07`, `BE-08` | — | — |
+| `QA-01` | Phase 4 | QA / BE | Aggregated Cross-Module Zero-Leak Suite, Newman CI & Dockerized k6 (p95 < 500ms) | `DONE` | `BE-07`, `BE-08` | antigravity-agent | `ticket/qa-01` |
 | `QA-02` | Phase 4 | QA / FE | Full-App WCAG 2.2 AA (200% Scale, Tap Targets, Contrast), RTL & Offline Sync Suite | `READY` | `FE-07`, `FE-08` | — | — |
 | `DOCS-01` | Phase 4 | Docs | Final EMSI PFA Test Report, Verified Traceability Matrix, Manual & Soutenance Playbook | `BLOCKED` | `DOCS-00`, `REL-01`, `QA-01`, `QA-02` | — | — |
 
