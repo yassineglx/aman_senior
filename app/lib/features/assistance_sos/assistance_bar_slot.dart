@@ -14,51 +14,61 @@ class AssistanceAndVoiceBarSlot extends ConsumerWidget {
     final Locale locale = ref.watch(a11yPreferencesProvider).locale;
     final bool isAr = locale.languageCode == 'ar';
 
+    final bool stackVertically = MediaQuery.textScalerOf(context).scale(18) >= 26;
+    final Widget helpBtn = OutlinedButton.icon(
+      key: const Key('home_help_sos_button'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AmanPalette.light.urgentSosRed,
+        side: BorderSide(color: AmanPalette.light.urgentSosRed, width: 1.8),
+        minimumSize: const Size.fromHeight(58),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      ),
+      onPressed: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const HelpRequestScreen()),
+        );
+      },
+      icon: const Icon(Icons.support_rounded, size: 22),
+      label: Text(
+        isAr ? 'مساعدة / SOS' : 'Aide / SOS',
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      ),
+    );
+    final Widget voiceBtn = ElevatedButton.icon(
+      key: const Key('home_voice_button'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AmanPalette.light.brandPrimary,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(58),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      ),
+      onPressed: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const SeniorVoiceSheet()),
+        );
+      },
+      icon: const Icon(Icons.mic_rounded, size: 22),
+      label: Text(
+        isAr ? 'تحدث' : 'Parler',
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      ),
+    );
+
+    if (stackVertically) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          helpBtn,
+          const SizedBox(height: 10),
+          voiceBtn,
+        ],
+      );
+    }
     return Row(
       children: <Widget>[
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('home_help_sos_button'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AmanPalette.light.urgentSosRed,
-              side: BorderSide(color: AmanPalette.light.urgentSosRed, width: 1.8),
-              minimumSize: const Size.fromHeight(58),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-            ),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const HelpRequestScreen()),
-              );
-            },
-            icon: const Icon(Icons.support_rounded, size: 22),
-            label: Text(
-              isAr ? 'مساعدة / SOS' : 'Aide / SOS',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
+        Expanded(child: helpBtn),
         const SizedBox(width: 12),
-        Expanded(
-          child: ElevatedButton.icon(
-            key: const Key('home_voice_button'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AmanPalette.light.brandPrimary,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(58),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-            ),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const SeniorVoiceSheet()),
-              );
-            },
-            icon: const Icon(Icons.mic_rounded, size: 22),
-            label: Text(
-              isAr ? 'تحدث' : 'Parler',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
+        Expanded(child: voiceBtn),
       ],
     );
   }

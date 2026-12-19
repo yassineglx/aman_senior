@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,7 +55,7 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
   Future<void> _markTaken() async {
     final DoseEventModel? dose = _nextDose;
     if (dose == null) return;
-    await HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     final AuthSessionState session = ref.read(authSessionStateProvider);
     final DoseEventModel updated = await ref.read(scheduleRepositoryProvider).markTaken(session, dose);
     if (!mounted) return;
@@ -137,42 +138,59 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
                 Text(_statusMsg!, style: TextStyle(color: AmanPalette.light.checkinSuccess, fontSize: 15, fontWeight: FontWeight.w700)),
               ],
               const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                      onPressed: () {
-                        ref.read(voiceA11yEngineProvider).speakReminder(
-                              '${med?.name ?? 'Simvastatine'} $timeLabel',
-                              locale: locale,
-                            );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('🔊 ${med?.name ?? 'Simvastatine'} • $timeLabel')),
-                        );
-                      },
-                      icon: const Icon(Icons.volume_up_rounded),
-                      label: Text(isAr ? 'استماع' : 'Écouter', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Builder(
+                builder: (BuildContext context) {
+                  final bool stackVertically = MediaQuery.textScalerOf(context).scale(18) >= 26;
+                  final Widget listenBtn = OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isTaken ? AmanPalette.light.borderSubtle : AmanPalette.light.checkinSuccess,
-                        foregroundColor: isTaken ? AmanPalette.light.textPrimary : Colors.white,
-                        minimumSize: const Size.fromHeight(50),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                      onPressed: isTaken ? null : _markTaken,
-                      icon: const Icon(Icons.check_rounded),
-                      label: Text(isAr ? 'خذيتو' : (isTaken ? 'Pris ✓' : 'Pris'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    onPressed: () {
+                      ref.read(voiceA11yEngineProvider).speakReminder(
+                            '${med?.name ?? 'Simvastatine'} $timeLabel',
+                            locale: locale,
+                          );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('🔊 ${med?.name ?? 'Simvastatine'} • $timeLabel')),
+                      );
+                    },
+                    icon: const Icon(Icons.volume_up_rounded),
+                    label: Text(isAr ? 'استماع' : 'Écouter', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  );
+                  final Widget takenBtn = ElevatedButton.icon(
+                    key: const Key('next_med_mark_taken_button'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isTaken ? AmanPalette.light.borderSubtle : AmanPalette.light.checkinSuccess,
+                      foregroundColor: isTaken ? AmanPalette.light.textPrimary : Colors.white,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
-                  ),
-                ],
+                    onPressed: isTaken ? null : _markTaken,
+                    icon: const Icon(Icons.check_rounded),
+                    label: Text(
+                      isAr ? 'خذيتو' : (isTaken ? 'Pris ✓' : 'Pris'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  );
+                  if (stackVertically) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        listenBtn,
+                        const SizedBox(height: 10),
+                        takenBtn,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: <Widget>[
+                      Expanded(child: listenBtn),
+                      const SizedBox(width: 10),
+                      Expanded(child: takenBtn),
+                    ],
+                  );
+                },
               ),
               if (!isTaken && _nextDose != null && _nextDose!.snoozeCount < 2) ...<Widget>[
                 const SizedBox(height: 6),
