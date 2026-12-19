@@ -14,7 +14,8 @@
     "docs/specs/06-testing-demo-and-pfa-deliverables.md"
   ],
   "uiReferences": [],
-  "intrinsicStatus": "UNCLAIMED",
-  "owner": null,
-  "branch": null
+  "intrinsicStatus": "IN_PROGRESS",
+  "owner": "antigravity-agent",
+  "branch": "ticket/rel-01",
+  "claimedAt": "2026-12-19T19:24:06.599Z"
 }
