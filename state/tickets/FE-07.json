@@ -19,7 +19,8 @@
     "docs/design/references/08-senior-checkin-mood-calendar-fr.png",
     "docs/design/references/11-senior-voice-assistant-sheet-ar.png"
   ],
-  "intrinsicStatus": "UNCLAIMED",
-  "owner": null,
-  "branch": null
+  "intrinsicStatus": "IN_PROGRESS",
+  "owner": "antigravity-agent",
+  "branch": "ticket/fe-07",
+  "claimedAt": "2026-12-19T19:20:43.587Z"
 }
