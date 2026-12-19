@@ -17,7 +17,8 @@
     "docs/design/references/03-senior-home-dashboard-fr.png",
     "docs/design/references/08-senior-checkin-mood-calendar-fr.png"
   ],
-  "intrinsicStatus": "UNCLAIMED",
-  "owner": null,
-  "branch": null
+  "intrinsicStatus": "IN_PROGRESS",
+  "owner": "antigravity-agent",
+  "branch": "ticket/fe-04",
+  "claimedAt": "2026-12-19T18:17:33.884Z"
 }
