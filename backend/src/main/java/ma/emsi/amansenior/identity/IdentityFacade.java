@@ -15,4 +15,8 @@ public interface IdentityFacade {
     Set<CarePermission> getGrantedPermissions(UUID caregiverId, UUID seniorId);
 
     List<UUID> getRankedAlertRecipientIds(UUID seniorId, CarePermission alertPermission);
+
+    List<LinkedCaregiverContactDto> getActiveCaregiverContacts(UUID seniorId);
+
+    List<UUID> getActiveSeniorIdsForCaregiver(UUID caregiverId);
 }
