@@ -13,8 +13,9 @@
     "docs/api/openapi.yaml"
   ],
   "uiReferences": [],
-  "intrinsicStatus": "IN_PROGRESS",
+  "intrinsicStatus": "DONE",
   "owner": "antigravity",
   "branch": "ticket/be-03",
-  "claimedAt": "2026-12-19T17:39:25.579Z"
+  "claimedAt": "2026-12-19T17:39:25.579Z",
+  "completedAt": "2026-12-19T17:42:14.975Z"
 }
