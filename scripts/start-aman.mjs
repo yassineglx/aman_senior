@@ -11,20 +11,25 @@ const repoRoot = path.resolve(__dirname, '..');
 const runtimeDir = path.join(repoRoot, '.aman-runtime');
 const sessionFile = path.join(runtimeDir, 'session.json');
 const webStampFile = path.join(runtimeDir, 'web-build.stamp');
+const androidStampFile = path.join(runtimeDir, 'android-build.stamp');
 const webRoot = path.join(repoRoot, 'app', 'build', 'web');
 const webIndex = path.join(webRoot, 'index.html');
 const backendDir = path.join(repoRoot, 'backend');
 const appDir = path.join(repoRoot, 'app');
+const androidApkPath = path.join(appDir, 'build', 'app', 'outputs', 'flutter-apk', 'app-debug.apk');
+const ANDROID_LAUNCH_COMPONENT = 'ma.emsi.aman_senior/.MainActivity';
 
 const isWindows = process.platform === 'win32';
 const DEFAULT_MODE = 'auto';
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const opts = {
     mode: DEFAULT_MODE,
     rebuild: false,
     detach: false,
     openBrowser: true,
+    phone: 'auto', // auto | usb | wifi | skip
+    device: null,
     apiPort: null,
     webPort: null,
   };
@@ -34,6 +39,10 @@ function parseArgs(argv) {
     else if (arg === '--detach') opts.detach = true;
     else if (arg === '--no-open') opts.openBrowser = false;
     else if (arg === '--open') opts.openBrowser = true;
+    else if (arg === '--phone') opts.phone = 'usb';
+    else if (arg === '--no-phone') opts.phone = 'skip';
+    else if (arg.startsWith('--phone=')) opts.phone = arg.slice(8).toLowerCase();
+    else if (arg.startsWith('--device=')) opts.device = arg.slice(9).trim();
     else if (arg.startsWith('--api-port=')) opts.apiPort = Number(arg.slice(11));
     else if (arg.startsWith('--web-port=')) opts.webPort = Number(arg.slice(11));
     else if (arg === '--help' || arg === '-h') {
@@ -47,6 +56,11 @@ function parseArgs(argv) {
   }
   if (!['auto', 'local', 'docker', 'mock'].includes(opts.mode)) {
     console.error(`Invalid --mode=${opts.mode}. Choose auto | local | docker | mock.`);
+    process.exit(1);
+  }
+  if (opts.phone === 'off') opts.phone = 'skip';
+  if (!['auto', 'usb', 'wifi', 'skip'].includes(opts.phone)) {
+    console.error(`Invalid --phone=${opts.phone}. Choose auto | usb | wifi | skip.`);
     process.exit(1);
   }
   return opts;
@@ -63,9 +77,14 @@ Options:
   --mode=auto|local|docker|mock   Backend mode (default: auto)
                                   auto: prefers Java 21 local Spring Boot (no Docker needed),
                                         then Docker Compose, then zero-dep :8081 OpenAPI mock.
+  --phone[=auto|usb|wifi|skip]    Build, install & launch native Android APK if a phone is
+                                  connected via adb (default: auto using USB adb reverse).
+                                  Use --phone=wifi to target your PC's Wi-Fi LAN IP instead.
+  --no-phone                      Skip Android device detection/build/install
+  --device=<serial>               Target a specific adb device serial
   --api-port=<port>               Preferred backend port (auto-picks free port if busy)
   --web-port=<port>               Preferred web UI port (auto-picks free port if busy)
-  --rebuild                       Force rebuilding app/build/web even if up to date
+  --rebuild                       Force rebuilding Web (and connected Android APK)
   --detach                        Start in background and exit once healthy
   --no-open                       Do not open browser automatically
   -h, --help                      Show this help
@@ -274,17 +293,214 @@ function killPidTree(pid) {
   }
 }
 
-function getLanIpv4() {
-  const nets = os.networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    for (const info of nets[name] || []) {
-      if (info.family === 'IPv4' && !info.internal) return info.address;
-    }
+function resolveAdbBinary() {
+  const adbName = isWindows ? 'adb.exe' : 'adb';
+  const sdkRoots = [
+    process.env.ANDROID_HOME,
+    process.env.ANDROID_SDK_ROOT,
+    isWindows ? path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk') : null,
+    isWindows ? 'D:\\android_studio_local' : null,
+    process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Android', 'sdk') : null,
+    !isWindows ? path.join(os.homedir(), 'Android', 'Sdk') : null,
+  ].filter(Boolean);
+
+  for (const root of sdkRoots) {
+    const candidate = path.join(root, 'platform-tools', adbName);
+    if (fs.existsSync(candidate)) return candidate;
   }
-  return null;
+  const onPath = spawnSync(adbName, ['version'], { stdio: 'ignore' });
+  return onPath.status === 0 ? adbName : null;
 }
 
-function printBanner({ mode, apiPort, webPort, webUrl, apiUrl, backendLog, webLog }) {
+export function parseAdbDevices(output) {
+  const ready = [];
+  const unauthorized = [];
+  const offline = [];
+  for (const rawLine of String(output || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('List of devices attached') || line.startsWith('* daemon')) continue;
+    const parts = line.split(/\s+/);
+    if (parts.length < 2) continue;
+    const serial = parts[0];
+    const state = parts[1];
+    const modelMatch = line.match(/\bmodel:([^\s]+)/);
+    const model = modelMatch ? modelMatch[1].replaceAll('_', ' ') : null;
+    const entry = { serial, state, model };
+    if (state === 'device') ready.push(entry);
+    else if (state === 'unauthorized') unauthorized.push(entry);
+    else if (state === 'offline') offline.push(entry);
+  }
+  return { ready, unauthorized, offline };
+}
+
+function detectConnectedAndroidDevices(adbBin) {
+  if (!adbBin) return { ready: [], unauthorized: [], offline: [] };
+  const res = spawnSync(adbBin, ['devices', '-l'], { encoding: 'utf8', stdio: 'pipe', timeout: 8000 });
+  if (res.status !== 0) return { ready: [], unauthorized: [], offline: [] };
+  return parseAdbDevices(res.stdout);
+}
+
+export function resolveAndroidApiUrl({ phoneMode, webPort, lanIp }) {
+  if (phoneMode === 'wifi') {
+    if (!lanIp) {
+      throw new Error('Could not detect a LAN IPv4 address for --phone=wifi. Connect to Wi-Fi or use --phone=usb.');
+    }
+    return `http://${lanIp}:${webPort}`;
+  }
+  return `http://localhost:${webPort}`;
+}
+
+function needsAndroidBuild({ forceRebuild, apiUrl }) {
+  if (forceRebuild || !fs.existsSync(androidApkPath)) return true;
+  if (!fs.existsSync(androidStampFile)) return true;
+  const stamp = fs.readFileSync(androidStampFile, 'utf8').trim();
+  const [stampUrl, stampBuiltAt] = stamp.split('|');
+  if (stampUrl !== apiUrl) return true;
+  const builtAt = Number(stampBuiltAt || 0);
+  const newestSource = Math.max(
+    latestMtimeMs(path.join(appDir, 'lib')),
+    latestMtimeMs(path.join(appDir, 'pubspec.yaml')),
+    latestMtimeMs(path.join(appDir, 'l10n.yaml')),
+    latestMtimeMs(path.join(appDir, 'android', 'app')),
+    latestMtimeMs(path.join(appDir, 'android', 'gradle.properties')),
+    latestMtimeMs(path.join(appDir, 'android', 'build.gradle.kts'))
+  );
+  return newestSource > builtAt;
+}
+
+function buildFlutterAndroidDebug(env, apiUrl, forceRebuild) {
+  const flutterBin = resolveFlutterBinary();
+  if (!flutterBin) {
+    if (fs.existsSync(androidApkPath)) {
+      console.warn('[Aman Launcher] Flutter SDK not found; reusing existing app-debug.apk.');
+      return true;
+    }
+    console.warn('[Aman Launcher] Flutter SDK not found; skipping Android APK build.');
+    return false;
+  }
+  if (!needsAndroidBuild({ forceRebuild, apiUrl })) {
+    console.log(`[Aman Launcher] Reusing up-to-date Android debug APK (${apiUrl}); use --rebuild to force.`);
+    return true;
+  }
+  console.log(`[Aman Launcher] Building Android debug APK (API_BASE_URL=${apiUrl})...`);
+  const pubGet = runCmdSync(flutterBin, ['pub', 'get'], { cwd: appDir, env, stdio: 'inherit' });
+  if (pubGet.status !== 0) {
+    console.warn('[Aman Launcher] flutter pub get failed for Android build; continuing with web only.');
+    return false;
+  }
+  const buildArgs = ['build', 'apk', '--debug', `--dart-define=API_BASE_URL=${apiUrl}`];
+  const res = runCmdSync(flutterBin, buildArgs, { cwd: appDir, env, stdio: 'inherit' });
+  if (res.status !== 0) {
+    console.warn('[Aman Launcher] flutter build apk --debug failed; continuing with web only.');
+    return false;
+  }
+  ensureDir(runtimeDir);
+  fs.writeFileSync(androidStampFile, `${apiUrl}|${Date.now()}\n`, 'utf8');
+  return true;
+}
+
+function deployToAndroidPhone({ env, phoneMode, deviceSerial, webPort, forceRebuild }) {
+  if (phoneMode === 'skip') return null;
+
+  const adbBin = resolveAdbBinary();
+  if (!adbBin) {
+    if (phoneMode === 'usb' || phoneMode === 'wifi') {
+      console.warn('[Aman Launcher] adb not found — install Android platform-tools or set ANDROID_HOME.');
+    }
+    return null;
+  }
+
+  const devices = detectConnectedAndroidDevices(adbBin);
+  if (devices.unauthorized.length > 0 && devices.ready.length === 0) {
+    console.warn(
+      `[Aman Launcher] Android phone detected (${devices.unauthorized.map((d) => d.serial).join(', ')}) but unauthorized — unlock your phone and tap "Allow USB debugging".`
+    );
+    return null;
+  }
+
+  let target = null;
+  if (deviceSerial) {
+    target = devices.ready.find((d) => d.serial === deviceSerial) || null;
+    if (!target) {
+      console.warn(`[Aman Launcher] Requested Android device "${deviceSerial}" not found in adb devices.`);
+      return null;
+    }
+  } else {
+    target = devices.ready[0] || null;
+  }
+
+  if (!target) {
+    if (phoneMode === 'usb' || phoneMode === 'wifi') {
+      console.warn('[Aman Launcher] No authorized Android phone connected via adb; continuing with web only.');
+    }
+    return null;
+  }
+
+  const lanIp = getLanIpv4();
+  const apiUrl = resolveAndroidApiUrl({ phoneMode, webPort, lanIp });
+  const label = target.model ? `${target.model} (${target.serial})` : target.serial;
+  console.log(`[Aman Launcher] Detected Android device: ${label}`);
+
+  if (phoneMode !== 'wifi') {
+    const rev = spawnSync(adbBin, ['-s', target.serial, 'reverse', `tcp:${webPort}`, `tcp:${webPort}`], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+    });
+    if (rev.status !== 0) {
+      console.warn(`[Aman Launcher] adb reverse failed for ${label}: ${(rev.stderr || '').trim()}`);
+      return null;
+    }
+  }
+
+  const built = buildFlutterAndroidDebug(env, apiUrl, forceRebuild);
+  if (!built || !fs.existsSync(androidApkPath)) return null;
+
+  console.log(`[Aman Launcher] Installing APK onto ${label}...`);
+  const inst = spawnSync(adbBin, ['-s', target.serial, 'install', '-r', androidApkPath], {
+    stdio: 'inherit',
+  });
+  if (inst.status !== 0) {
+    console.warn(`[Aman Launcher] adb install failed on ${label}. Check "Install via USB" on Xiaomi/Redmi/POCO.`);
+    return null;
+  }
+
+  console.log(`[Aman Launcher] Launching Aman Senior on ${label}...`);
+  const launch = spawnSync(adbBin, ['-s', target.serial, 'shell', 'am', 'start', '-n', ANDROID_LAUNCH_COMPONENT], {
+    encoding: 'utf8',
+    stdio: 'pipe',
+  });
+  if (launch.status !== 0) {
+    console.warn(`[Aman Launcher] Failed to launch app on ${label}: ${(launch.stderr || launch.stdout || '').trim()}`);
+    return null;
+  }
+
+  return {
+    serial: target.serial,
+    model: target.model || 'Android',
+    mode: phoneMode === 'wifi' ? 'wifi' : 'usb',
+    apiUrl,
+  };
+}
+
+function getLanIpv4() {
+  const nets = os.networkInterfaces();
+  const candidates = [];
+  for (const name of Object.keys(nets)) {
+    for (const info of nets[name] || []) {
+      if (info.family !== 'IPv4' || info.internal) continue;
+      if (info.address.startsWith('169.254.')) continue;
+      candidates.push(info.address);
+    }
+  }
+  return (
+    candidates.find((ip) => ip.startsWith('192.168.')) ||
+    candidates.find((ip) => ip.startsWith('10.')) ||
+    candidates[0] ||
+    null
+  );
+}
+
+function printBanner({ mode, apiPort, webPort, webUrl, apiUrl, backendLog, webLog, android }) {
   const lanIp = getLanIpv4();
   console.log('');
   console.log('====================================================================');
@@ -294,6 +510,10 @@ function printBanner({ mode, apiPort, webPort, webUrl, apiUrl, backendLog, webLo
   console.log(`  Phone Simulator: ${webUrl}/sim   (Senior + Caregiver side-by-side)`);
   if (lanIp) {
     console.log(`  Real Phone LAN : http://${lanIp}:${webPort}   (open on same Wi-Fi!)`);
+  }
+  if (android) {
+    const conn = android.mode === 'wifi' ? `Wi-Fi -> ${android.apiUrl}` : `USB -> ${android.apiUrl}`;
+    console.log(`  Android Phone  : ${android.model} (${android.serial}) — launched (${conn})`);
   }
   console.log(`  Backend API    : ${apiUrl}   (mode: ${mode})`);
   console.log(`  Health Check   : ${webUrl}/actuator/health`);
@@ -473,6 +693,14 @@ async function main() {
     throw new Error(`${err.message}\n--- Backend log tail ---\n${tail}`);
   }
 
+  const android = deployToAndroidPhone({
+    env,
+    phoneMode: opts.phone,
+    deviceSerial: opts.device,
+    webPort,
+    forceRebuild: opts.rebuild,
+  });
+
   const session = {
     startedAt: new Date().toISOString(),
     mode,
@@ -482,6 +710,7 @@ async function main() {
     webUrl,
     backendPid: backendChild?.pid ?? null,
     webPid: webChild.pid ?? null,
+    android,
     backendLog: backendLogPath,
     webLog: webLogPath,
   };
@@ -525,7 +754,10 @@ async function main() {
   await new Promise(() => {});
 }
 
-main().catch((err) => {
-  console.error(`\n[Aman Launcher] ERROR: ${err.message}`);
-  process.exit(1);
-});
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main().catch((err) => {
+    console.error(`\n[Aman Launcher] ERROR: ${err.message}`);
+    process.exit(1);
+  });
+}
