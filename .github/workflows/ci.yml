@@ -20,6 +20,7 @@ jobs:
           node --test scripts/state.test.mjs
           node --test scripts/mock-api-server.test.mjs
           node --test scripts/serve-web.test.mjs
+          node --test scripts/start-aman.test.mjs
           node --check scripts/start-aman.mjs
           node --check scripts/stop-aman.mjs
           node scripts/state.mjs status
