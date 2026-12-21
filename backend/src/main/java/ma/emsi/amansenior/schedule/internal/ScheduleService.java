@@ -80,6 +80,7 @@ class ScheduleService {
             List<String> timesOfDay,
             LocalDate startDate,
             LocalDate endDate,
+            Boolean clearEndDate,
             Short graceMinutes,
             Short snoozeMinutes,
             String ringtoneKey,
@@ -97,6 +98,7 @@ class ScheduleService {
             List<String> timesOfDay,
             LocalDate startDate,
             LocalDate endDate,
+            Boolean clearEndDate,
             Short graceMinutes,
             Short snoozeMinutes,
             String ringtoneKey,
@@ -274,19 +276,30 @@ class ScheduleService {
         }
 
         if (req.name() != null && !req.name().isBlank()) med.setName(req.name().trim());
-        if (req.dosageNote() != null) med.setDosageNote(req.dosageNote());
-        if (req.optionalNote() != null) med.setOptionalNote(req.optionalNote());
+        if (req.dosageNote() != null) med.setDosageNote(req.dosageNote().isBlank() ? null : req.dosageNote().trim());
+        if (req.optionalNote() != null) med.setOptionalNote(req.optionalNote().isBlank() ? null : req.optionalNote().trim());
         if (req.formIconKey() != null && FORM_ICONS.contains(req.formIconKey().toUpperCase())) {
             med.setFormIconKey(req.formIconKey().toUpperCase());
         }
         if (req.frequencyType() != null && FREQUENCIES.contains(req.frequencyType().toUpperCase())) {
-            med.setFrequencyType(req.frequencyType().toUpperCase());
+            String nextFreq = req.frequencyType().toUpperCase();
+            med.setFrequencyType(nextFreq);
+            if (!"SPECIFIC_DAYS".equals(nextFreq)) {
+                med.setDaysOfWeek(null);
+            }
+            if (!"INTERVAL_HOURS".equals(nextFreq)) {
+                med.setIntervalHours(null);
+            }
         }
         if (req.daysOfWeek() != null) med.setDaysOfWeek(encodeDays(req.daysOfWeek()));
         if (req.intervalHours() != null) med.setIntervalHours(req.intervalHours());
         if (req.timesOfDay() != null && !req.timesOfDay().isEmpty()) med.setTimesOfDayJson(writeJson(req.timesOfDay()));
         if (req.startDate() != null) med.setStartDate(req.startDate());
-        if (req.endDate() != null) med.setEndDate(req.endDate());
+        if (Boolean.TRUE.equals(req.clearEndDate())) {
+            med.setEndDate(null);
+        } else if (req.endDate() != null) {
+            med.setEndDate(req.endDate());
+        }
         if (req.graceMinutes() != null) med.setGraceMinutes(req.graceMinutes());
         if (req.snoozeMinutes() != null) med.setSnoozeMinutes(req.snoozeMinutes());
         if (req.ringtoneKey() != null) med.setRingtoneKey(req.ringtoneKey());
@@ -296,6 +309,10 @@ class ScheduleService {
         med.setVersion(med.getVersion() + 1);
         med.setUpdatedBy(actor.userId());
         med.setUpdatedAt(now);
+
+        ZoneId zoneId = ZoneId.of(identityFacade.getSeniorProfile(med.getSeniorId()).timezone());
+        LocalDate today = timeProvider.todayIn(zoneId);
+        materializeForEntity(med, zoneId, today, 8);
 
         if (actor.role() == Role.PROCHE) {
             eventPublisher.publishEvent(new ScheduleModifiedByCaregiverEvent(
@@ -552,6 +569,7 @@ class ScheduleService {
 
     private int materializeForEntity(MedicationEntity med, ZoneId zoneId, LocalDate startDate, int daysCount) {
         List<String> times = readStringList(med.getTimesOfDayJson());
+        List<LocalTime> dailyTimes = resolveDailyLocalTimes(med, times);
         Set<Integer> allowedDays = decodeDays(med.getDaysOfWeek());
         Instant now = timeProvider.now();
         int created = 0;
@@ -564,8 +582,7 @@ class ScheduleService {
                     && !allowedDays.contains(date.getDayOfWeek().getValue())) {
                 continue;
             }
-            for (String t : times) {
-                LocalTime localTime = LocalTime.parse(t.trim());
+            for (LocalTime localTime : dailyTimes) {
                 Instant slotUtc = LocalScheduleClock.resolveDailySlot(date, localTime, zoneId);
                 if (doseEventRepository.findByMedicationIdAndScheduledAt(med.getId(), slotUtc).isEmpty()) {
                     DoseEventEntity d = new DoseEventEntity();
@@ -581,6 +598,23 @@ class ScheduleService {
             }
         }
         return created;
+    }
+
+    private List<LocalTime> resolveDailyLocalTimes(MedicationEntity med, List<String> rawTimes) {
+        if ("INTERVAL_HOURS".equals(med.getFrequencyType())
+                && med.getIntervalHours() != null
+                && med.getIntervalHours() > 0) {
+            LocalTime first = rawTimes.isEmpty() ? LocalTime.of(8, 0) : LocalTime.parse(rawTimes.get(0).trim());
+            int stepMinutes = med.getIntervalHours() * 60;
+            int cursor = first.getHour() * 60 + first.getMinute();
+            java.util.ArrayList<LocalTime> expanded = new java.util.ArrayList<>();
+            while (cursor < 24 * 60) {
+                expanded.add(LocalTime.of(cursor / 60, cursor % 60));
+                cursor += stepMinutes;
+            }
+            return expanded;
+        }
+        return rawTimes.stream().map(t -> LocalTime.parse(t.trim())).toList();
     }
 
     MedicationDto toMedDto(MedicationEntity m) {

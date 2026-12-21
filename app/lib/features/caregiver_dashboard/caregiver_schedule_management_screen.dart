@@ -131,8 +131,22 @@ class _CaregiverScheduleManagementScreenState
     );
     if (!ok || !mounted) return;
     final AuthSessionState session = ref.read(authSessionStateProvider);
-    await ref.read(scheduleRepositoryProvider).deleteMedication(session, med.id);
-    await _load();
+    try {
+      await ref.read(scheduleRepositoryProvider).deleteMedication(session, med.id);
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isAr
+                  ? 'تعذرت الأرشفة (تحقق من صلاحية التعديل أو الاتصال).'
+                  : "Impossible d'archiver (vérifiez la permission d'édition ou la connexion).",
+            ),
+          ),
+        );
+      }
+    }
   }
 
   String _frequencySummary(MedicationModel med, bool isAr) {

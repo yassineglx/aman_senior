@@ -70,6 +70,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
   bool _saving = false;
   String? _validationError;
   MedicationModel? _conflictResult;
+  late int _currentVersion;
 
   bool get _isEditing => widget.existing != null;
 
@@ -77,6 +78,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
   void initState() {
     super.initState();
     final MedicationModel? m = widget.existing;
+    _currentVersion = m?.version ?? 1;
     _nameCtrl = TextEditingController(text: m?.name ?? '');
     _dosageCtrl = TextEditingController(text: m?.dosageNote ?? '');
     _instructionsCtrl = TextEditingController(text: m?.optionalNote ?? '');
@@ -226,7 +228,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
           session,
           widget.existing!.id,
           input,
-          expectedVersion: widget.existing!.version,
+          expectedVersion: _currentVersion,
         );
       } else {
         saved = await repo.createMedication(session, widget.seniorId, input);
@@ -236,6 +238,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
         setState(() {
           _saving = false;
           _conflictResult = saved;
+          _currentVersion = saved.version;
         });
         return;
       }
@@ -286,7 +289,14 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final AmanPalette p = isDark ? AmanPalette.dark : AmanPalette.light;
 
-    return Scaffold(
+    return PopScope<bool>(
+      canPop: _conflictResult == null,
+      onPopInvokedWithResult: (bool didPop, bool? _) {
+        if (!didPop && _conflictResult != null) {
+          Navigator.of(context).pop<bool>(true);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(
           _isEditing
@@ -752,6 +762,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
           const SizedBox(height: 24),
           ],
         ),
+      ),
       ),
     );
   }

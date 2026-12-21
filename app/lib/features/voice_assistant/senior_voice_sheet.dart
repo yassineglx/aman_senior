@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/alarms/casablanca_schedule_calculator.dart';
 import '../../core/session/session_and_api_engine.dart';
 import '../../core/voice_a11y/voice_and_a11y_engine.dart';
 import '../../design_system/aman_theme.dart';
@@ -96,26 +97,48 @@ class _SeniorVoiceSheetState extends ConsumerState<SeniorVoiceSheet> {
       case SeniorVoiceIntentType.nextMedication:
         final AuthSessionState session = ref.read(authSessionStateProvider);
         MedicationModel? nextMed;
+        String? nextTime;
+        bool fetchFailed = false;
         if (session.userId != null) {
           try {
             final ScheduleSnapshot snap = await ref
                 .read(scheduleRepositoryProvider)
                 .fetchSnapshot(session, session.userId!);
-            if (snap.medications.isNotEmpty) {
+            final Map<String, MedicationModel> medById = <String, MedicationModel>{
+              for (final MedicationModel m in snap.medications) m.id: m,
+            };
+            final List<DoseEventModel> upcoming = snap.doses
+                .where((DoseEventModel d) =>
+                    medById.containsKey(d.medicationId) &&
+                    (d.status == 'PLANIFIEE' || d.status == 'NOTIFIEE' || d.status == 'REPORTEE'))
+                .toList()
+              ..sort((DoseEventModel a, DoseEventModel b) => a.scheduledAtUtc.compareTo(b.scheduledAtUtc));
+            if (upcoming.isNotEmpty) {
+              final DoseEventModel nextDose = upcoming.first;
+              nextMed = medById[nextDose.medicationId];
+              final local = CasablancaScheduleCalculator.toLocalWallClock(nextDose.scheduledAtUtc);
+              nextTime =
+                  '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+            } else if (snap.medications.isNotEmpty) {
               nextMed = snap.medications.first;
+              nextTime = nextMed.timesOfDay.firstOrNull ?? '08:00';
             }
           } catch (_) {
-            nextMed = null;
+            fetchFailed = true;
           }
         }
-        if (nextMed != null) {
-          final String nextTime = nextMed.timesOfDay.firstOrNull ?? '08:00';
+        if (fetchFailed) {
+          reply = isAr
+              ? 'تعذر الوصول إلى برنامج الأدوية حالياً (وضع غير متصل).'
+              : 'Impossible de consulter votre planning hors-ligne pour le moment.';
+        } else if (nextMed != null) {
+          final String timeLabel = nextTime ?? nextMed.timesOfDay.firstOrNull ?? '08:00';
           final String note = (nextMed.optionalNote != null && nextMed.optionalNote!.isNotEmpty)
               ? ' — ${nextMed.optionalNote}'
               : '';
           reply = isAr
-              ? 'الدواء القادم: ${nextMed.name} مع $nextTime$note'
-              : 'Prochain médicament : ${nextMed.name} à $nextTime$note';
+              ? 'الدواء القادم: ${nextMed.name} مع $timeLabel$note'
+              : 'Prochain médicament : ${nextMed.name} à $timeLabel$note';
         } else {
           reply = isAr
               ? 'لا يوجد أي دواء مبرمج حالياً.'

@@ -1,8 +1,8 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/session/session_and_api_engine.dart';
-import '../../core/voice_a11y/digit_normalizer.dart';
 import '../../core/voice_a11y/voice_and_a11y_engine.dart';
 import '../../design_system/aman_theme.dart';
 import '../../design_system/binary_confirm_dialog.dart';
@@ -32,6 +32,60 @@ class _ProfileCndpSettingsScreenState extends ConsumerState<ProfileCndpSettingsS
     final AuthSessionState session = ref.read(authSessionStateProvider);
     _nameCtrl = TextEditingController(text: session.fullName ?? '');
     _relationshipCtrl = TextEditingController();
+    unawaited(_loadRemoteSettings());
+  }
+
+  Future<void> _loadRemoteSettings() async {
+    final AuthSessionState session = ref.read(authSessionStateProvider);
+    if (!session.isAuthenticated || session.accessToken == null) return;
+    final SessionAndApiEngine api = ref.read(sessionAndApiEngineProvider);
+    try {
+      final Response<Map<String, dynamic>> meRes = await api.dio.get<Map<String, dynamic>>(
+        '/api/v1/users/me',
+        options: api.authHeaders(session.accessToken),
+      );
+      final Map<String, dynamic>? me = meRes.data;
+      if (mounted && me != null) {
+        setState(() {
+          if ((me['fullName'] as String?)?.isNotEmpty == true) {
+            _nameCtrl.text = me['fullName'] as String;
+          }
+          if ((me['relationshipLabel'] as String?)?.isNotEmpty == true) {
+            _relationshipCtrl.text = me['relationshipLabel'] as String;
+          }
+        });
+      }
+    } catch (_) {
+      // Offline resilient: keep locally cached values.
+    }
+    if (session.role == AppUserRole.senior && session.userId != null) {
+      try {
+        final Response<Map<String, dynamic>> wbRes = await api.dio.get<Map<String, dynamic>>(
+          '/api/v1/seniors/${session.userId}/wellbeing-settings',
+          options: api.authHeaders(session.accessToken),
+        );
+        final Map<String, dynamic>? wb = wbRes.data;
+        if (mounted && wb != null) {
+          final String? deadlineRaw = wb['deadlineTime'] as String?;
+          final int? grace = (wb['graceMinutes'] as num?)?.toInt();
+          setState(() {
+            if (deadlineRaw != null && deadlineRaw.contains(':')) {
+              final List<String> parts = deadlineRaw.split(':');
+              final int? h = int.tryParse(parts[0]);
+              final int? m = int.tryParse(parts[1]);
+              if (h != null && m != null) {
+                _checkinDeadline = TimeOfDay(hour: h, minute: m);
+              }
+            }
+            if (grace != null && <int>[30, 60, 90].contains(grace)) {
+              _checkinGraceMinutes = grace;
+            }
+          });
+        }
+      } catch (_) {
+        // Offline resilient.
+      }
+    }
   }
 
   @override
@@ -148,60 +202,39 @@ class _ProfileCndpSettingsScreenState extends ConsumerState<ProfileCndpSettingsS
     );
     if (!confirm || !mounted) return;
 
-    final TextEditingController secretCtrl = TextEditingController();
     final String? secret = await showDialog<String>(
       context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: Text(isAr ? 'تأكيد الهوية' : 'Confirmez votre identité'),
-          content: TextField(
-            controller: secretCtrl,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: session.role == AppUserRole.senior
-                  ? (isAr ? 'رمزك السري PIN' : 'Votre code PIN')
-                  : (isAr ? 'كلمة المرور' : 'Votre mot de passe'),
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(isAr ? 'إلغاء' : 'Annuler'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AmanPalette.light.urgentSosRed,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.of(dialogContext).pop(secretCtrl.text),
-              child: Text(isAr ? 'حذف نهائي' : 'Supprimer'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _SecretConfirmDialog(
+        isAr: isAr,
+        isSenior: session.role == AppUserRole.senior,
+      ),
     );
-    secretCtrl.dispose();
-    if (secret == null || secret.trim().isEmpty || !mounted) return;
+    if (secret == null || secret.isEmpty || !mounted) return;
 
     final SessionAndApiEngine api = ref.read(sessionAndApiEngineProvider);
-    final String normalizedSecret = session.role == AppUserRole.senior
-        ? DigitNormalizer.toAsciiDigits(secret.trim())
-        : secret.trim();
     try {
-      await api.dio.delete<void>(
-        '/api/v1/users/me',
-        data: <String, Object?>{'confirmationSecret': normalizedSecret},
-        options: api.authHeaders(session.accessToken),
-      );
-      await api.clearSession();
+      await api.deleteMyAccount(session, secret);
       ref.read(authSessionStateProvider.notifier).state = const AuthSessionState.unauthenticated();
       if (mounted) Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
-    } on DioException {
+    } on DioException catch (e) {
+      if (mounted) {
+        final bool wrongSecret = e.response?.statusCode == 403;
+        setState(() {
+          _statusMessage = wrongSecret
+              ? (isAr
+                  ? 'الرمز السري أو كلمة المرور غير صحيحة.'
+                  : 'Code PIN / mot de passe incorrect — suppression annulée.')
+              : (isAr
+                  ? 'تعذر الاتصال بالخادم — لم يتم حذف الحساب.'
+                  : 'Erreur réseau ou serveur — suppression non effectuée.');
+        });
+      }
+    } catch (_) {
       if (mounted) {
         setState(() {
           _statusMessage = isAr
-              ? 'الرمز السري أو كلمة المرور غير صحيحة.'
-              : 'Code PIN / mot de passe incorrect — suppression annulée.';
+              ? 'حدث خطأ غير متوقع — لم يتم حذف الحساب.'
+              : 'Erreur inattendue — suppression annulée.';
         });
       }
     }
@@ -455,6 +488,58 @@ class _ProfileCndpSettingsScreenState extends ConsumerState<ProfileCndpSettingsS
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SecretConfirmDialog extends StatefulWidget {
+  const _SecretConfirmDialog({required this.isAr, required this.isSenior});
+
+  final bool isAr;
+  final bool isSenior;
+
+  @override
+  State<_SecretConfirmDialog> createState() => _SecretConfirmDialogState();
+}
+
+class _SecretConfirmDialogState extends State<_SecretConfirmDialog> {
+  final TextEditingController _secretCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _secretCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.isAr ? 'تأكيد الهوية' : 'Confirmez votre identité'),
+      content: TextField(
+        key: const Key('cndp_delete_secret_field'),
+        controller: _secretCtrl,
+        keyboardType: widget.isSenior ? TextInputType.number : TextInputType.text,
+        obscureText: true,
+        decoration: InputDecoration(
+          labelText: widget.isSenior
+              ? (widget.isAr ? 'رمزك السري PIN' : 'Votre code PIN')
+              : (widget.isAr ? 'كلمة المرور' : 'Votre mot de passe'),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.isAr ? 'إلغاء' : 'Annuler'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AmanPalette.light.urgentSosRed,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(context).pop(_secretCtrl.text),
+          child: Text(widget.isAr ? 'حذف نهائي' : 'Supprimer'),
+        ),
+      ],
     );
   }
 }

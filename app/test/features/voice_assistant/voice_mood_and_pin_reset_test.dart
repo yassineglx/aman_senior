@@ -100,4 +100,50 @@ void main() {
     expect(find.textContaining('Metformine 500mg'), findsOneWidget);
     expect(find.textContaining('13:00'), findsOneWidget);
   });
+
+  testWidgets('SeniorVoiceSheet reports honest offline notice instead of empty schedule on network failure', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        authSessionStateProvider.overrideWith(
+          (Ref ref) => const AuthSessionState(
+            isAuthenticated: true,
+            userId: 's-1',
+            fullName: 'Hajj Ahmed',
+            role: AppUserRole.senior,
+            accessToken: 'tok',
+          ),
+        ),
+        scheduleRepositoryProvider.overrideWithValue(_ThrowingVoiceScheduleRepo()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AmanTheme.build(AmanThemeVariant.light, locale: const Locale('fr')),
+          home: const SeniorVoiceSheet(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Quel est mon prochain médicament ?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('hors-ligne'), findsOneWidget);
+  });
+}
+
+class _ThrowingVoiceScheduleRepo extends _VoiceScheduleRepo {
+  _ThrowingVoiceScheduleRepo() : super(const <MedicationModel>[]);
+  @override
+  Future<ScheduleSnapshot> fetchSnapshot(AuthSessionState session, String seniorId) async {
+    throw Exception('offline');
+  }
 }

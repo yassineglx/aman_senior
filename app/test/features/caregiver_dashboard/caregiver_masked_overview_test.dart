@@ -98,6 +98,11 @@ void main() {
   );
 
   testWidgets('CaregiverShell & CaregiverOverviewScreen render Arabic RTL labels in ar_MA locale', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(412, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final _FakeCaregiverRepository fake = _FakeCaregiverRepository();
     const AuthSessionState khadija = AuthSessionState(
       isAuthenticated: true,
@@ -131,5 +136,7 @@ void main() {
     expect(find.text('أقاربي'), findsOneWidget);
     expect(find.text('التنبيهات'), findsOneWidget);
     expect(find.text('حسابي'), findsOneWidget);
+    expect(find.text('غير مشارك — احترام الخصوصية'), findsNWidgets(2));
+    expect(find.text('سأتصل به'), findsOneWidget);
   });
 }

@@ -69,9 +69,7 @@ class _PauseModeSheetState extends ConsumerState<PauseModeSheet> {
         '/api/v1/seniors/${widget.seniorId}/wellbeing-settings',
         data: <String, Object?>{
           'seniorId': widget.seniorId,
-          'pauseStart': null,
-          'pauseEnd': null,
-          'pauseReason': null,
+          'clearPause': true,
         },
         options: api.authHeaders(session.accessToken),
       );

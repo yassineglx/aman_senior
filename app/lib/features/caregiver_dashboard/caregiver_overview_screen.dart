@@ -253,11 +253,13 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                       ),
                     )
                   : overview == null
-                      ? const Center(
+                      ? Center(
                           child: Padding(
-                            padding: EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(24),
                             child: Text(
-                              'Aucun senior lié pour le moment. Utilisez l’onglet Liaison.',
+                              isAr
+                                  ? 'لا يوجد مسن مرتبط بعد. استخدم تبويب الربط.'
+                                  : 'Aucun senior lié pour le moment. Utilisez l’onglet Liaison.',
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -274,13 +276,15 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                                   color: p.warningAmber.withValues(alpha: 0.14),
                                   child: ListTile(
                                     leading: Icon(Icons.pause_circle_filled_rounded, color: p.warningAmber),
-                                    title: const Text(
-                                      'Mode Pause actif',
-                                      style: TextStyle(fontWeight: FontWeight.w800),
+                                    title: Text(
+                                      isAr ? 'وضع الإيقاف المؤقت مفعل' : 'Mode Pause actif',
+                                      style: const TextStyle(fontWeight: FontWeight.w800),
                                     ),
                                     subtitle: Text(
                                       overview.pauseStatus?['reason'] as String? ??
-                                          'Les alertes d’absence sont temporairement suspendues.',
+                                          (isAr
+                                              ? 'تنبيهات الغياب معلقة مؤقتاً.'
+                                              : 'Les alertes d’absence sont temporairement suspendues.'),
                                     ),
                                     trailing: TextButton(
                                       onPressed: () async {
@@ -294,7 +298,7 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                                           ),
                                         );
                                       },
-                                      child: const Text('Gérer'),
+                                      child: Text(isAr ? 'إدارة' : 'Gérer'),
                                     ),
                                   ),
                                 ),
@@ -377,32 +381,45 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                               if (overview.openAlerts.isNotEmpty)
                                 _OpenAlertsSection(
                                   alerts: overview.openAlerts,
+                                  isAr: isAr,
                                   onAcknowledge: _acknowledgeAlert,
                                 ),
                               if (overview.openAssistanceRequests.isNotEmpty)
                                 _OpenRequestsSection(
                                   requests: overview.openAssistanceRequests,
+                                  isAr: isAr,
                                   onAccept: _acceptRequest,
                                 ),
                               if (overview.grantedPermissions.canViewCheckins)
-                                _CheckinStatusCard(checkin: overview.todayCheckin)
+                                _CheckinStatusCard(checkin: overview.todayCheckin, isAr: isAr)
                               else
-                                const _MaskedPrivacyCard(title: 'Confirmation du jour'),
+                                _MaskedPrivacyCard(
+                                  title: isAr ? 'تأكيد اليوم' : 'Confirmation du jour',
+                                  isAr: isAr,
+                                ),
                               const SizedBox(height: 12),
                               if (overview.grantedPermissions.canViewMedications)
                                 _MedicationsSummaryCard(
                                   summary: overview.todayDosesSummary,
                                   medications: overview.upcomingMedications ?? const <Map<String, dynamic>>[],
+                                  isAr: isAr,
                                 )
                               else
-                                const _MaskedPrivacyCard(title: 'Médicaments'),
+                                _MaskedPrivacyCard(
+                                  title: isAr ? 'الأدوية' : 'Médicaments',
+                                  isAr: isAr,
+                                ),
                               const SizedBox(height: 12),
                               if (overview.grantedPermissions.canViewAppointments)
                                 _AppointmentsSummaryCard(
                                   appointments: overview.upcomingAppointments ?? const <Map<String, dynamic>>[],
+                                  isAr: isAr,
                                 )
                               else
-                                const _MaskedPrivacyCard(title: 'Rendez-vous médicaux'),
+                                _MaskedPrivacyCard(
+                                  title: isAr ? 'المواعيد الطبية' : 'Rendez-vous médicaux',
+                                  isAr: isAr,
+                                ),
                             ],
                           ),
                         ),
@@ -413,9 +430,10 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
 }
 
 class _MaskedPrivacyCard extends StatelessWidget {
-  const _MaskedPrivacyCard({required this.title});
+  const _MaskedPrivacyCard({required this.title, required this.isAr});
 
   final String title;
+  final bool isAr;
 
   @override
   Widget build(BuildContext context) {
@@ -438,13 +456,13 @@ class _MaskedPrivacyCard extends StatelessWidget {
                 children: <Widget>[
                   Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  const Text(
-                    "Non partagé — respect de l'espace personnel",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  Text(
+                    isAr ? 'غير مشارك — احترام الخصوصية' : "Non partagé — respect de l'espace personnel",
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Rassurer vos proches, sans surveillance',
+                    isAr ? 'طمأنة أقاربك، بدون مراقبة' : 'Rassurer vos proches, sans surveillance',
                     style: TextStyle(color: p.textSecondary, fontSize: 13),
                   ),
                 ],
@@ -458,9 +476,10 @@ class _MaskedPrivacyCard extends StatelessWidget {
 }
 
 class _CheckinStatusCard extends StatelessWidget {
-  const _CheckinStatusCard({required this.checkin});
+  const _CheckinStatusCard({required this.checkin, required this.isAr});
 
   final Map<String, dynamic>? checkin;
+  final bool isAr;
 
   @override
   Widget build(BuildContext context) {
@@ -479,18 +498,23 @@ class _CheckinStatusCard extends StatelessWidget {
                 size: 18,
                 color: confirmed ? AmanPalette.light.checkinSuccess : AmanPalette.light.warningAmber,
               ),
-              label: const Text('Statut du jour'),
+              label: Text(isAr ? 'حالة اليوم' : 'Statut du jour'),
               backgroundColor: (confirmed ? AmanPalette.light.checkinSuccess : AmanPalette.light.warningAmber)
                   .withValues(alpha: 0.12),
               side: BorderSide.none,
             ),
             const SizedBox(height: 6),
             Text(
-              confirmed ? 'Je vais bien — Confirmé ✓' : 'En attente de confirmation',
+              confirmed
+                  ? (isAr ? 'أنا بخير — تم التأكيد ✓' : 'Je vais bien — Confirmé ✓')
+                  : (isAr ? 'في انتظار التأكيد اليومي' : 'En attente de confirmation'),
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
             if (mood != null)
-              Text('Humeur : $mood', style: TextStyle(color: AmanPalette.light.textSecondary)),
+              Text(
+                '${isAr ? 'المزاج' : 'Humeur'} : $mood',
+                style: TextStyle(color: AmanPalette.light.textSecondary),
+              ),
           ],
         ),
       ),
@@ -499,10 +523,15 @@ class _CheckinStatusCard extends StatelessWidget {
 }
 
 class _MedicationsSummaryCard extends StatelessWidget {
-  const _MedicationsSummaryCard({required this.summary, required this.medications});
+  const _MedicationsSummaryCard({
+    required this.summary,
+    required this.medications,
+    required this.isAr,
+  });
 
   final Map<String, dynamic>? summary;
   final List<Map<String, dynamic>> medications;
+  final bool isAr;
 
   @override
   Widget build(BuildContext context) {
@@ -516,12 +545,12 @@ class _MedicationsSummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              'Médicaments ($taken / $total prises)',
+              isAr ? 'الأدوية ($taken / $total جرعات)' : 'Médicaments ($taken / $total prises)',
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             if (medications.isEmpty)
-              const Text('Aucun médicament planifié.')
+              Text(isAr ? 'لا يوجد أي دواء مبرمج.' : 'Aucun médicament planifié.')
             else
               for (final Map<String, dynamic> m in medications.take(4))
                 Padding(
@@ -539,7 +568,7 @@ class _MedicationsSummaryCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              '${m['name'] ?? 'Traitement'} ${m['dosageNote'] ?? ''}'.trim(),
+                              '${m['name'] ?? (isAr ? 'دواء' : 'Traitement')} ${m['dosageNote'] ?? ''}'.trim(),
                               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                             ),
                             if ((m['optionalNote'] as String?)?.trim().isNotEmpty == true)
@@ -554,7 +583,7 @@ class _MedicationsSummaryCard extends StatelessWidget {
                       ),
                       if (m['id'] != null)
                         IconButton(
-                          tooltip: 'Historique conflits LWW',
+                          tooltip: isAr ? 'سجل التعديلات LWW' : 'Historique conflits LWW',
                           icon: const Icon(Icons.history_rounded, size: 20),
                           onPressed: () {
                             showModalBottomSheet<void>(
@@ -577,9 +606,10 @@ class _MedicationsSummaryCard extends StatelessWidget {
 }
 
 class _AppointmentsSummaryCard extends StatelessWidget {
-  const _AppointmentsSummaryCard({required this.appointments});
+  const _AppointmentsSummaryCard({required this.appointments, required this.isAr});
 
   final List<Map<String, dynamic>> appointments;
+  final bool isAr;
 
   @override
   Widget build(BuildContext context) {
@@ -590,10 +620,13 @@ class _AppointmentsSummaryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Text('Prochain rendez-vous', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(
+              isAr ? 'الموعد الطبي القادم' : 'Prochain rendez-vous',
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 8),
             if (appointments.isEmpty)
-              const Text('Aucun rendez-vous à venir.')
+              Text(isAr ? 'لا يوجد أي موعد قادم.' : 'Aucun rendez-vous à venir.')
             else
               for (final Map<String, dynamic> a in appointments.take(3))
                 Padding(
@@ -603,7 +636,7 @@ class _AppointmentsSummaryCard extends StatelessWidget {
                       final String label = (a['motif'] as String?) ??
                           (a['title'] as String?) ??
                           (a['doctorName'] as String?) ??
-                          'Rendez-vous';
+                          (isAr ? 'موعد طبي' : 'Rendez-vous');
                       final String location = (a['location'] as String?) ?? '';
                       final DateTime? parsedUtc = a['scheduledAt'] is String
                           ? DateTime.tryParse(a['scheduledAt'] as String)?.toUtc()
@@ -630,9 +663,14 @@ class _AppointmentsSummaryCard extends StatelessWidget {
 }
 
 class _OpenAlertsSection extends StatelessWidget {
-  const _OpenAlertsSection({required this.alerts, required this.onAcknowledge});
+  const _OpenAlertsSection({
+    required this.alerts,
+    required this.isAr,
+    required this.onAcknowledge,
+  });
 
   final List<Map<String, dynamic>> alerts;
+  final bool isAr;
   final Future<void> Function(String alertId) onAcknowledge;
 
   @override
@@ -649,7 +687,8 @@ class _OpenAlertsSection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Text(
-                    alert['title'] as String? ?? 'Alerte ${alert['alertType'] ?? ''}',
+                    alert['title'] as String? ??
+                        (isAr ? 'تنبيه ${alert['alertType'] ?? ''}' : 'Alerte ${alert['alertType'] ?? ''}'),
                     style: TextStyle(
                       color: AmanPalette.light.urgentSosRed,
                       fontSize: 18,
@@ -666,7 +705,7 @@ class _OpenAlertsSection extends StatelessWidget {
                       ),
                       onPressed: () => onAcknowledge(alert['id'] as String),
                       icon: const Icon(Icons.phone_rounded),
-                      label: const Text("Je l'appelle"),
+                      label: Text(isAr ? 'سأتصل به' : "Je l'appelle"),
                     ),
                 ],
               ),
@@ -679,9 +718,14 @@ class _OpenAlertsSection extends StatelessWidget {
 }
 
 class _OpenRequestsSection extends StatelessWidget {
-  const _OpenRequestsSection({required this.requests, required this.onAccept});
+  const _OpenRequestsSection({
+    required this.requests,
+    required this.isAr,
+    required this.onAccept,
+  });
 
   final List<Map<String, dynamic>> requests;
+  final bool isAr;
   final Future<void> Function(String requestId) onAccept;
 
   @override
@@ -698,8 +742,10 @@ class _OpenRequestsSection extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     req['isSos'] == true
-                        ? 'SOS URGENT'
-                        : "Demande d'aide : ${req['category'] ?? ''}",
+                        ? (isAr ? 'نداء طوارئ SOS' : 'SOS URGENT')
+                        : (isAr
+                            ? 'طلب مساعدة : ${req['category'] ?? ''}'
+                            : "Demande d'aide : ${req['category'] ?? ''}"),
                     style: TextStyle(
                       color: req['isSos'] == true
                           ? AmanPalette.light.urgentSosRed
@@ -719,11 +765,13 @@ class _OpenRequestsSection extends StatelessWidget {
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () => onAccept(req['id'] as String),
-                      child: const Text("Je m'en occupe"),
+                      child: Text(isAr ? 'سأتكفل بالأمر' : "Je m'en occupe"),
                     )
                   else
                     Text(
-                      "✓ Acceptée ${req['acceptedByName'] != null ? 'par ${req['acceptedByName']}' : ''}",
+                      isAr
+                          ? '✓ تم التكفل بالأمر ${req['acceptedByName'] != null ? 'من طرف ${req['acceptedByName']}' : ''}'
+                          : "✓ Acceptée ${req['acceptedByName'] != null ? 'par ${req['acceptedByName']}' : ''}",
                       style: TextStyle(
                         color: AmanPalette.light.checkinSuccess,
                         fontWeight: FontWeight.w700,

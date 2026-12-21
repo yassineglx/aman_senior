@@ -47,14 +47,18 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
       final Map<String, MedicationModel> medById = <String, MedicationModel>{
         for (final MedicationModel m in snap.medications) m.id: m,
       };
-      final List<DoseEventModel> pendingDoses = snap.doses
-          .where((DoseEventModel d) => !d.isTaken && medById.containsKey(d.medicationId))
+      final List<DoseEventModel> activeMedDoses = snap.doses
+          .where((DoseEventModel d) => medById.containsKey(d.medicationId))
           .toList()
         ..sort((DoseEventModel a, DoseEventModel b) => a.scheduledAtUtc.compareTo(b.scheduledAtUtc));
+      final List<DoseEventModel> pendingDoses = activeMedDoses
+          .where((DoseEventModel d) =>
+              d.status == 'PLANIFIEE' || d.status == 'NOTIFIEE' || d.status == 'REPORTEE')
+          .toList();
 
       final DoseEventModel? chosenDose = pendingDoses.isNotEmpty
           ? pendingDoses.first
-          : (snap.doses.isNotEmpty ? snap.doses.first : null);
+          : (activeMedDoses.isNotEmpty ? activeMedDoses.last : null);
       final MedicationModel? chosenMed = chosenDose != null
           ? medById[chosenDose.medicationId]
           : (snap.medications.isNotEmpty ? snap.medications.first : null);

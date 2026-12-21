@@ -31,7 +31,9 @@ class _AppointmentFormScreenState extends ConsumerState<AppointmentFormScreen> {
   late TimeOfDay _time;
   late Set<int> _offsets;
   late String _status;
+  late int _currentVersion;
   bool _saving = false;
+  bool _conflictDetected = false;
   String? _error;
 
   bool get _isEditing => widget.existing != null;
@@ -40,6 +42,7 @@ class _AppointmentFormScreenState extends ConsumerState<AppointmentFormScreen> {
   void initState() {
     super.initState();
     final AppointmentModel? a = widget.existing;
+    _currentVersion = a?.version ?? 1;
     _motifCtrl = TextEditingController(text: a?.motif ?? '');
     _locationCtrl = TextEditingController(text: a?.location ?? '');
     if (a != null) {
@@ -114,12 +117,21 @@ class _AppointmentFormScreenState extends ConsumerState<AppointmentFormScreen> {
     final ScheduleRepository repo = ref.read(scheduleRepositoryProvider);
     try {
       if (_isEditing) {
-        await repo.updateAppointment(
+        final AppointmentModel saved = await repo.updateAppointment(
           session,
           widget.existing!.id,
           input,
-          expectedVersion: widget.existing!.version,
+          expectedVersion: _currentVersion,
         );
+        if (!mounted) return;
+        if (saved.conflictDetected) {
+          setState(() {
+            _saving = false;
+            _conflictDetected = true;
+            _currentVersion = saved.version;
+          });
+          return;
+        }
       } else {
         await repo.createAppointment(session, widget.seniorId, input);
       }
@@ -170,7 +182,14 @@ class _AppointmentFormScreenState extends ConsumerState<AppointmentFormScreen> {
     final String timeText =
         '${_time.hour.toString().padLeft(2, '0')}:${_time.minute.toString().padLeft(2, '0')}';
 
-    return Scaffold(
+    return PopScope<bool>(
+      canPop: !_conflictDetected,
+      onPopInvokedWithResult: (bool didPop, bool? _) {
+        if (!didPop && _conflictDetected) {
+          Navigator.of(context).pop<bool>(true);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(
           _isEditing
@@ -189,6 +208,20 @@ class _AppointmentFormScreenState extends ConsumerState<AppointmentFormScreen> {
       body: ListView(
         padding: const EdgeInsetsDirectional.all(16),
         children: <Widget>[
+          if (_conflictDetected)
+            Card(
+              color: p.warningAmber.withValues(alpha: 0.14),
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.all(14),
+                child: Text(
+                  isAr
+                      ? 'تم اكتشاف تعديل متزامن (LWW) — يمكنك حفظ التعديلات مجدداً أو الرجوع.'
+                      : 'Modification concurrente détectée (LWW) — la version la plus récente a été conservée.',
+                  style: TextStyle(color: p.warningAmber, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
           Card(
             margin: EdgeInsets.zero,
             child: Padding(
@@ -308,6 +341,7 @@ class _AppointmentFormScreenState extends ConsumerState<AppointmentFormScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

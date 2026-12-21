@@ -202,4 +202,67 @@ void main() {
     expect(find.text('Instructions d’utilisation :'), findsOneWidget);
     expect(find.byKey(const Key('med_detail_listen_button')), findsOneWidget);
   });
+
+  testWidgets('NextMedicationSlotCard ignores past MANQUEE doses and archived-med doses', (WidgetTester tester) async {
+    const AuthSessionState senior = AuthSessionState(
+      isAuthenticated: true,
+      userId: 's-1',
+      fullName: 'Hajj Ahmed',
+      role: AppUserRole.senior,
+      accessToken: 'tok',
+    );
+    final _StubScheduleRepoWithDoses repo = _StubScheduleRepoWithDoses(
+      meds: const <MedicationModel>[
+        MedicationModel(
+          id: 'm-active',
+          name: 'Amlodipine',
+          formIconKey: 'TABLET_ROUND',
+          timesOfDay: <String>['20:00'],
+        ),
+      ],
+      doses: <DoseEventModel>[
+        DoseEventModel(
+          id: 'd-archived',
+          medicationId: 'm-deleted-old',
+          scheduledAtUtc: DateTime.utc(2026, 12, 18, 8, 0),
+          status: 'PRISE',
+        ),
+        DoseEventModel(
+          id: 'd-missed',
+          medicationId: 'm-active',
+          scheduledAtUtc: DateTime.utc(2026, 12, 19, 8, 0),
+          status: 'MANQUEE',
+        ),
+        DoseEventModel(
+          id: 'd-upcoming',
+          medicationId: 'm-active',
+          scheduledAtUtc: DateTime.utc(2026, 12, 21, 19, 0),
+          status: 'PLANIFIEE',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          authSessionStateProvider.overrideWith((Ref ref) => senior),
+          scheduleRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: MaterialApp(
+          theme: AmanTheme.build(AmanThemeVariant.light, locale: const Locale('fr')),
+          home: const Scaffold(body: NextMedicationSlotCard()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Amlodipine • 20:00'), findsOneWidget);
+  });
+}
+
+class _StubScheduleRepoWithDoses extends _StubScheduleRepo {
+  _StubScheduleRepoWithDoses({super.meds, required this.doses});
+  final List<DoseEventModel> doses;
+  @override
+  Future<ScheduleSnapshot> fetchSnapshot(AuthSessionState session, String seniorId) async =>
+      ScheduleSnapshot(medications: meds, doses: doses, appointments: const <AppointmentModel>[]);
 }

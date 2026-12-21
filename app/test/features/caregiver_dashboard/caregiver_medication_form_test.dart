@@ -310,4 +310,57 @@ void main() {
     expect(find.textContaining('Après le dîner'), findsOneWidget);
     expect(find.byKey(const Key('caregiver_manage_schedule_button')), findsOneWidget);
   });
+
+  testWidgets('MedicationFormScreen LWW conflict updates expectedVersion on retry and blocks SPECIFIC_DAYS with 0 days', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final _FakeScheduleRepository fakeSchedule = _FakeScheduleRepository()
+      ..returnConflictOnUpdate = true;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          authSessionStateProvider.overrideWith((Ref ref) => caregiverSession),
+          scheduleRepositoryProvider.overrideWithValue(fakeSchedule),
+        ],
+        child: MaterialApp(
+          theme: AmanTheme.build(AmanThemeVariant.light, locale: const Locale('fr')),
+          home: MedicationFormScreen(
+            seniorId: 's-1',
+            existing: fakeSchedule.meds.first,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Selecting SPECIFIC_DAYS with 0 days selected must block save
+    await tester.ensureVisible(find.byKey(const Key('med_freq_SPECIFIC_DAYS')));
+    await tester.tap(find.byKey(const Key('med_freq_SPECIFIC_DAYS')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('med_form_save_button')));
+    await tester.tap(find.byKey(const Key('med_form_save_button')));
+    await tester.pumpAndSettle();
+    expect(fakeSchedule.lastUpdatedMed, isNull);
+
+    // Switch back to DAILY -> first save triggers LWW conflict (expectedVersion=2 -> returns version=3)
+    await tester.ensureVisible(find.byKey(const Key('med_freq_DAILY')));
+    await tester.tap(find.byKey(const Key('med_freq_DAILY')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('med_form_save_button')));
+    await tester.tap(find.byKey(const Key('med_form_save_button')));
+    await tester.pumpAndSettle();
+    expect(fakeSchedule.lastExpectedVersion, equals(2));
+    expect(find.textContaining('Modification concurrente'), findsOneWidget);
+
+    // Retrying save MUST send the new server version (3), not stale 2!
+    fakeSchedule.returnConflictOnUpdate = false;
+    await tester.ensureVisible(find.byKey(const Key('med_form_save_button')));
+    await tester.tap(find.byKey(const Key('med_form_save_button')));
+    await tester.pumpAndSettle();
+    expect(fakeSchedule.lastExpectedVersion, equals(3));
+  });
 }

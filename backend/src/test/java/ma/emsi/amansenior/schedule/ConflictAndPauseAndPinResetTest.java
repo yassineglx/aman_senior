@@ -240,4 +240,93 @@ class ConflictAndPauseAndPinResetTest {
                         ))))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void updatingCheckinDeadlinePreservesActivePauseUntilClearPauseIsExplicit() throws Exception {
+        Actor senior = registerSenior("+212701000004");
+        Instant now = timeProvider.now();
+        mockMvc.perform(put("/api/v1/seniors/" + senior.id() + "/wellbeing-settings")
+                        .header("Authorization", "Bearer " + senior.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "seniorId", senior.id(),
+                                "pauseStart", now.toString(),
+                                "pauseEnd", now.plus(Duration.ofDays(3)).toString(),
+                                "pauseReason", "Voyage"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pauseReason").value("Voyage"));
+
+        // Updating only deadlineTime/graceMinutes must preserve the active pause!
+        mockMvc.perform(put("/api/v1/seniors/" + senior.id() + "/wellbeing-settings")
+                        .header("Authorization", "Bearer " + senior.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "seniorId", senior.id(),
+                                "deadlineTime", "10:30",
+                                "graceMinutes", 45
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deadlineTime").value("10:30:00"))
+                .andExpect(jsonPath("$.pauseReason").value("Voyage"));
+
+        // Explicit clearPause=true ends pause mode
+        mockMvc.perform(put("/api/v1/seniors/" + senior.id() + "/wellbeing-settings")
+                        .header("Authorization", "Bearer " + senior.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "seniorId", senior.id(),
+                                "clearPause", true
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pauseEnd").doesNotExist());
+    }
+
+    @Test
+    void clearingMedicationFieldsPersistsAndIntervalHoursMaterializesMultipleDailyDoses() throws Exception {
+        Actor senior = registerSenior("+212701000005");
+        LocalDate today = LocalDate.now();
+        MvcResult created = mockMvc.perform(post("/api/v1/seniors/" + senior.id() + "/medications")
+                        .header("Authorization", "Bearer " + senior.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Antibiotique",
+                                "dosageNote", "500 mg",
+                                "optionalNote", "Avec repas",
+                                "frequencyType", "INTERVAL_HOURS",
+                                "intervalHours", 8,
+                                "timesOfDay", List.of("08:00"),
+                                "startDate", today.toString(),
+                                "endDate", today.plusDays(5).toString()
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String medId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asText();
+
+        // INTERVAL_HOURS (every 8h from 08:00) should materialize >= 2 slots per day (>= 10 over 6 days)
+        MvcResult dosesRes = mockMvc.perform(get("/api/v1/seniors/" + senior.id() + "/doses")
+                        .param("from", today.toString())
+                        .param("to", today.toString())
+                        .header("Authorization", "Bearer " + senior.token()))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode doses = objectMapper.readTree(dosesRes.getResponse().getContentAsString());
+        assertThat(doses.size()).isGreaterThanOrEqualTo(2);
+
+        // Clearing optionalNote, dosageNote, and endDate via PUT must persist null values
+        mockMvc.perform(put("/api/v1/medications/" + medId)
+                        .header("Authorization", "Bearer " + senior.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "dosageNote", "",
+                                "optionalNote", "",
+                                "frequencyType", "DAILY",
+                                "clearEndDate", true
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dosageNote").doesNotExist())
+                .andExpect(jsonPath("$.optionalNote").doesNotExist())
+                .andExpect(jsonPath("$.endDate").doesNotExist())
+                .andExpect(jsonPath("$.intervalHours").doesNotExist());
+    }
 }

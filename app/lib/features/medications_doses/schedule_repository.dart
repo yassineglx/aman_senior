@@ -135,6 +135,11 @@ class MedicationUpsertInput {
 
   Map<String, Object?> toUpdateJson({int? expectedVersion}) {
     final Map<String, Object?> data = toCreateJson();
+    data['dosageNote'] = dosageNote?.trim() ?? '';
+    data['optionalNote'] = optionalNote?.trim() ?? '';
+    if (endDate == null || endDate!.trim().isEmpty) {
+      data['clearEndDate'] = true;
+    }
     if (expectedVersion != null) {
       data['expectedVersion'] = expectedVersion;
     }

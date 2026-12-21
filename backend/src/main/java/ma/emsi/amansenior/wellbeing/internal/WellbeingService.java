@@ -75,7 +75,8 @@ class WellbeingService {
             short escalationStepMinutes,
             Instant pauseStart,
             Instant pauseEnd,
-            String pauseReason
+            String pauseReason,
+            Boolean clearPause
     ) {}
 
     record ResolveAlertRequest(String resolutionNote) {}
@@ -198,7 +199,7 @@ class WellbeingService {
             s.setPauseStart(effectiveStart);
             s.setPauseEnd(req.pauseEnd());
             s.setPauseReason(req.pauseReason());
-        } else if (req.pauseStart() == null && req.pauseReason() == null) {
+        } else if (Boolean.TRUE.equals(req.clearPause())) {
             s.setPauseStart(null);
             s.setPauseEnd(null);
             s.setPauseReason(null);
@@ -326,7 +327,8 @@ class WellbeingService {
         return new WellbeingSettingsDto(
                 s.getSeniorId(), s.getWindowStartTime(), s.getDeadlineTime(),
                 s.getGraceMinutes(), s.getEscalationStepMinutes(),
-                s.getPauseStart(), s.getPauseEnd(), s.getPauseReason()
+                s.getPauseStart(), s.getPauseEnd(), s.getPauseReason(),
+                null
         );
     }
 

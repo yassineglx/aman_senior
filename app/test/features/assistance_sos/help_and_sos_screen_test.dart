@@ -136,6 +136,13 @@ void main() {
       ScaffoldMessenger.of(tester.element(find.byType(HelpRequestScreen))).clearSnackBars();
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('WhatsApp'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.textContaining('wa.me/212611111111'), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(find.byType(HelpRequestScreen))).clearSnackBars();
+      await tester.pumpAndSettle();
+
       await tester.ensureVisible(find.byKey(const Key('help_card_GROCERIES')));
       await tester.tap(find.byKey(const Key('help_card_GROCERIES')));
       await tester.pumpAndSettle();
