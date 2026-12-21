@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aman_senior/core/session/session_and_api_engine.dart';
+import 'package:aman_senior/core/voice_a11y/voice_and_a11y_engine.dart';
 import 'package:aman_senior/design_system/aman_theme.dart';
 import 'package:aman_senior/features/caregiver_dashboard/caregiver_overview_screen.dart';
 import 'package:aman_senior/features/caregiver_dashboard/caregiver_repository.dart';
+import 'package:aman_senior/shells/caregiver_shell.dart';
 
 class _FakeCaregiverRepository extends CaregiverRepository {
   _FakeCaregiverRepository() : super(SessionAndApiEngine());
@@ -94,4 +96,40 @@ void main() {
       expect(fake.ackedAlertId, 'alert-1');
     },
   );
+
+  testWidgets('CaregiverShell & CaregiverOverviewScreen render Arabic RTL labels in ar_MA locale', (WidgetTester tester) async {
+    final _FakeCaregiverRepository fake = _FakeCaregiverRepository();
+    const AuthSessionState khadija = AuthSessionState(
+      isAuthenticated: true,
+      userId: 'cg-khadija',
+      fullName: 'Khadija Bennani',
+      role: AppUserRole.proche,
+      disclaimerAccepted: true,
+      accessToken: 'jwt',
+    );
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        authSessionStateProvider.overrideWith((Ref ref) => khadija),
+        caregiverRepositoryProvider.overrideWithValue(fake),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(a11yPreferencesProvider.notifier).setLocale(const Locale('ar', 'MA'));
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ar', 'MA'),
+          theme: AmanTheme.build(AmanThemeVariant.light, locale: const Locale('ar', 'MA')),
+          home: const Directionality(textDirection: TextDirection.rtl, child: CaregiverShell()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('أقاربي'), findsOneWidget);
+    expect(find.text('التنبيهات'), findsOneWidget);
+    expect(find.text('حسابي'), findsOneWidget);
+  });
 }

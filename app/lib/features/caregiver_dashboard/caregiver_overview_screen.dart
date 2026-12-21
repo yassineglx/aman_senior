@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/alarms/casablanca_schedule_calculator.dart';
 import '../../core/session/notification_stream_client.dart';
 import '../../core/session/session_and_api_engine.dart';
+import '../../core/voice_a11y/voice_and_a11y_engine.dart';
 import '../../design_system/aman_theme.dart';
 import '../../design_system/medication_form_icon.dart';
 import '../medications_doses/medication_form_screen.dart';
@@ -148,6 +149,7 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
 
   @override
   Widget build(BuildContext context) {
+    final bool isAr = ref.watch(a11yPreferencesProvider).locale.languageCode == 'ar';
     final AmanPalette p = Theme.of(context).brightness == Brightness.dark
         ? AmanPalette.dark
         : AmanPalette.light;
@@ -174,13 +176,16 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('Aman Senior', style: TextStyle(color: Colors.white70, fontSize: 14)),
                           Text(
-                            'Mes proches',
-                            style: TextStyle(
+                            isAr ? 'أمان سينيور' : 'Aman Senior',
+                            style: const TextStyle(color: Colors.white70, fontSize: 14),
+                          ),
+                          Text(
+                            isAr ? 'أقاربي' : 'Mes proches',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 24,
                               fontWeight: FontWeight.w800,
@@ -191,12 +196,12 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                       Row(
                         children: <Widget>[
                           IconButton(
-                            tooltip: 'Alertes',
+                            tooltip: isAr ? 'التنبيهات' : 'Alertes',
                             onPressed: widget.onOpenAlerts,
                             icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 28),
                           ),
                           IconButton(
-                            tooltip: 'Actualiser',
+                            tooltip: isAr ? 'تحديث' : 'Actualiser',
                             onPressed: _loadSeniors,
                             icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 26),
                           ),
@@ -300,7 +305,7 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                                   ActionChip(
                                     key: const Key('caregiver_manage_schedule_button'),
                                     avatar: const Icon(Icons.medication_rounded, size: 18),
-                                    label: const Text('Médicaments & RDV'),
+                                    label: Text(isAr ? 'الأدوية والمواعيد' : 'Médicaments & RDV'),
                                     onPressed: () async {
                                       await Navigator.of(context).push<void>(
                                         MaterialPageRoute<void>(
@@ -322,7 +327,7 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                                     ActionChip(
                                       key: const Key('caregiver_quick_add_med_button'),
                                       avatar: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                                      label: const Text('+ Médicament'),
+                                      label: Text(isAr ? '+ دواء' : '+ Médicament'),
                                       onPressed: () async {
                                         final bool? saved = await Navigator.of(context).push<bool>(
                                           MaterialPageRoute<bool>(
@@ -339,7 +344,7 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                                     ),
                                   ActionChip(
                                     avatar: const Icon(Icons.donut_large_rounded, size: 18),
-                                    label: const Text('Suivi & Régularité (7j/30j)'),
+                                    label: Text(isAr ? 'الانتظام (7/30 يوم)' : 'Suivi & Régularité (7j/30j)'),
                                     onPressed: () {
                                       Navigator.of(context).push(
                                         MaterialPageRoute<void>(
@@ -353,7 +358,7 @@ class _CaregiverOverviewScreenState extends ConsumerState<CaregiverOverviewScree
                                   ),
                                   ActionChip(
                                     avatar: const Icon(Icons.pause_circle_outline_rounded, size: 18),
-                                    label: const Text('Mode Pause'),
+                                    label: Text(isAr ? 'وضع الإيقاف المؤقت' : 'Mode Pause'),
                                     onPressed: () {
                                       showModalBottomSheet<void>(
                                         context: context,
