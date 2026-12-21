@@ -7,6 +7,7 @@ import '../../design_system/aman_theme.dart';
 import '../../design_system/senior_scaffold.dart';
 import '../assistance_sos/help_request_screen.dart';
 import '../daily_checkin/checkin_repository.dart';
+import '../medications_doses/schedule_repository.dart';
 
 /// Matches reference screen 11-senior-voice-assistant-sheet-ar.png (zero cloud API keys).
 class SeniorVoiceSheet extends ConsumerStatefulWidget {
@@ -93,9 +94,33 @@ class _SeniorVoiceSheetState extends ConsumerState<SeniorVoiceSheet> {
     String reply;
     switch (intent.type) {
       case SeniorVoiceIntentType.nextMedication:
-        reply = isAr
-            ? 'الدواء القادم: Simvastatine مع 08:00'
-            : 'Prochain médicament : Simvastatine à 08:00';
+        final AuthSessionState session = ref.read(authSessionStateProvider);
+        MedicationModel? nextMed;
+        if (session.userId != null) {
+          try {
+            final ScheduleSnapshot snap = await ref
+                .read(scheduleRepositoryProvider)
+                .fetchSnapshot(session, session.userId!);
+            if (snap.medications.isNotEmpty) {
+              nextMed = snap.medications.first;
+            }
+          } catch (_) {
+            nextMed = null;
+          }
+        }
+        if (nextMed != null) {
+          final String nextTime = nextMed.timesOfDay.firstOrNull ?? '08:00';
+          final String note = (nextMed.optionalNote != null && nextMed.optionalNote!.isNotEmpty)
+              ? ' — ${nextMed.optionalNote}'
+              : '';
+          reply = isAr
+              ? 'الدواء القادم: ${nextMed.name} مع $nextTime$note'
+              : 'Prochain médicament : ${nextMed.name} à $nextTime$note';
+        } else {
+          reply = isAr
+              ? 'لا يوجد أي دواء مبرمج حالياً.'
+              : 'Aucun médicament planifié pour le moment.';
+        }
       case SeniorVoiceIntentType.confirmCheckin:
         final AuthSessionState session = ref.read(authSessionStateProvider);
         if (session.userId != null) {

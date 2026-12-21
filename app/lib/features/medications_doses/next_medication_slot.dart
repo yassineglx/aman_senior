@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/alarms/casablanca_schedule_calculator.dart';
 import '../../core/alarms/local_alarm_engine.dart';
 import '../../core/session/session_and_api_engine.dart';
 import '../../core/storage_sync/sync_and_storage_engine.dart';
@@ -22,6 +23,7 @@ class NextMedicationSlotCard extends ConsumerStatefulWidget {
 class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard> {
   MedicationModel? _nextMed;
   DoseEventModel? _nextDose;
+  bool _loaded = false;
   String? _statusMsg;
 
   @override
@@ -33,21 +35,34 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
   Future<void> _loadNext() async {
     final AuthSessionState session = ref.read(authSessionStateProvider);
     final String? seniorId = session.userId;
-    if (seniorId == null) return;
+    if (seniorId == null) {
+      if (mounted) setState(() => _loaded = true);
+      return;
+    }
     try {
       final ScheduleSnapshot snap =
           await ref.read(scheduleRepositoryProvider).fetchSnapshot(session, seniorId);
       if (!mounted) return;
-      final MedicationModel? med = snap.medications.isEmpty ? null : snap.medications.first;
-      final DoseEventModel? dose = med == null
-          ? null
-          : snap.doses
-              .where((DoseEventModel d) => d.medicationId == med.id)
-              .cast<DoseEventModel?>()
-              .firstWhere((DoseEventModel? d) => d != null && !d.isTaken, orElse: () => snap.doses.isEmpty ? null : snap.doses.first);
+
+      final Map<String, MedicationModel> medById = <String, MedicationModel>{
+        for (final MedicationModel m in snap.medications) m.id: m,
+      };
+      final List<DoseEventModel> pendingDoses = snap.doses
+          .where((DoseEventModel d) => !d.isTaken && medById.containsKey(d.medicationId))
+          .toList()
+        ..sort((DoseEventModel a, DoseEventModel b) => a.scheduledAtUtc.compareTo(b.scheduledAtUtc));
+
+      final DoseEventModel? chosenDose = pendingDoses.isNotEmpty
+          ? pendingDoses.first
+          : (snap.doses.isNotEmpty ? snap.doses.first : null);
+      final MedicationModel? chosenMed = chosenDose != null
+          ? medById[chosenDose.medicationId]
+          : (snap.medications.isNotEmpty ? snap.medications.first : null);
+
       setState(() {
-        _nextMed = med;
-        _nextDose = dose;
+        _nextMed = chosenMed;
+        _nextDose = chosenDose;
+        _loaded = true;
       });
       unawaited(
         ref.read(syncAndStorageEngineProvider).flushPendingMutations(
@@ -58,9 +73,7 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
       final List<LocalReminderSlot> slots = snap.doses
           .where((DoseEventModel d) => !d.isTaken)
           .map((DoseEventModel d) {
-            final MedicationModel? owner = snap.medications
-                .cast<MedicationModel?>()
-                .firstWhere((MedicationModel? m) => m?.id == d.medicationId, orElse: () => null);
+            final MedicationModel? owner = medById[d.medicationId];
             return LocalReminderSlot(
               slotId: d.id,
               scheduledAtUtc: d.scheduledAtUtc,
@@ -73,7 +86,7 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
         unawaited(ref.read(localAlarmEngineProvider).reconcileRollingSchedule(slots));
       }
     } catch (_) {
-      // Offline resilient: card stays clean and navigable.
+      if (mounted) setState(() => _loaded = true);
     }
   }
 
@@ -106,6 +119,14 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
     }
   }
 
+  String _formatTimeLabel(MedicationModel med, DoseEventModel? dose) {
+    if (dose != null) {
+      final local = CasablancaScheduleCalculator.toLocalWallClock(dose.scheduledAtUtc);
+      return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    }
+    return med.timesOfDay.firstOrNull ?? '08:00';
+  }
+
   @override
   Widget build(BuildContext context) {
     final AuthSessionState session = ref.watch(authSessionStateProvider);
@@ -113,7 +134,6 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
     final bool isAr = locale.languageCode == 'ar';
     final MedicationModel? med = _nextMed;
     final bool isTaken = _nextDose?.isTaken ?? false;
-    final String timeLabel = med?.timesOfDay.firstOrNull ?? '08:00';
 
     return Card(
       margin: EdgeInsets.zero,
@@ -121,12 +141,15 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
         borderRadius: BorderRadius.circular(24),
         onTap: session.userId == null
             ? null
-            : () {
-                Navigator.of(context).push(
+            : () async {
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SeniorMedicationsListScreen(seniorId: session.userId!),
                   ),
                 );
+                if (mounted) {
+                  unawaited(_loadNext());
+                }
               },
         child: Padding(
           padding: const EdgeInsetsDirectional.all(16),
@@ -139,94 +162,140 @@ class _NextMedicationSlotCardState extends ConsumerState<NextMedicationSlotCard>
                 style: TextStyle(color: AmanPalette.light.textSecondary, fontSize: 15, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
-              Row(
-                children: <Widget>[
-                  MedicationFormIcon(formIconKey: med?.formIconKey ?? 'TABLET_ROUND', taken: isTaken, size: 48),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          '${med?.name ?? 'Simvastatine'} • $timeLabel',
-                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-                        ),
-                        if (med?.dosageNote != null)
-                          Text(med!.dosageNote!, style: TextStyle(color: AmanPalette.light.textSecondary, fontSize: 15)),
-                      ],
+              if (med == null) ...<Widget>[
+                Row(
+                  children: <Widget>[
+                    const MedicationFormIcon(formIconKey: 'TABLET_ROUND', size: 48),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        !_loaded
+                            ? (isAr ? 'جاري التحميل...' : 'Chargement du planning...')
+                            : (isAr ? 'لا يوجد دواء مبرمج حالياً' : 'Aucun médicament planifié'),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              if (_statusMsg != null) ...<Widget>[
-                const SizedBox(height: 6),
-                Text(_statusMsg!, style: TextStyle(color: AmanPalette.light.checkinSuccess, fontSize: 15, fontWeight: FontWeight.w700)),
-              ],
-              const SizedBox(height: 12),
-              Builder(
-                builder: (BuildContext context) {
-                  final bool stackVertically = MediaQuery.textScalerOf(context).scale(18) >= 26;
-                  final Widget listenBtn = OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    onPressed: () {
-                      ref.read(voiceA11yEngineProvider).speakReminder(
-                            '${med?.name ?? 'Simvastatine'} $timeLabel',
-                            locale: locale,
-                          );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('🔊 ${med?.name ?? 'Simvastatine'} • $timeLabel')),
-                      );
-                    },
-                    icon: const Icon(Icons.volume_up_rounded),
-                    label: Text(isAr ? 'استماع' : 'Écouter', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  );
-                  final Widget takenBtn = ElevatedButton.icon(
-                    key: const Key('next_med_mark_taken_button'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isTaken ? AmanPalette.light.borderSubtle : AmanPalette.light.checkinSuccess,
-                      foregroundColor: isTaken ? AmanPalette.light.textPrimary : Colors.white,
-                      minimumSize: const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    onPressed: isTaken ? null : _markTaken,
-                    icon: const Icon(Icons.check_rounded),
-                    label: Text(
-                      isAr ? 'خذيتو' : (isTaken ? 'Pris ✓' : 'Pris'),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  );
-                  if (stackVertically) {
+                    const Icon(Icons.chevron_right_rounded, size: 28),
+                  ],
+                ),
+              ] else ...<Widget>[
+                Builder(
+                  builder: (BuildContext context) {
+                    final String timeLabel = _formatTimeLabel(med, _nextDose);
+                    final String spoken = <String>[
+                      med.name,
+                      timeLabel,
+                      if (med.optionalNote != null && med.optionalNote!.isNotEmpty) med.optionalNote!,
+                    ].join('. ');
+                    final bool stackVertically = MediaQuery.textScalerOf(context).scale(18) >= 26;
+                    final Widget listenBtn = OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: () {
+                        unawaited(ref.read(voiceA11yEngineProvider).speakReminder(spoken, locale: locale));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('🔊 ${med.name} • $timeLabel')),
+                        );
+                      },
+                      icon: const Icon(Icons.volume_up_rounded),
+                      label: Text(isAr ? 'استماع' : 'Écouter', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    );
+                    final Widget takenBtn = ElevatedButton.icon(
+                      key: const Key('next_med_mark_taken_button'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isTaken ? AmanPalette.light.borderSubtle : AmanPalette.light.checkinSuccess,
+                        foregroundColor: isTaken ? AmanPalette.light.textPrimary : Colors.white,
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: isTaken ? null : _markTaken,
+                      icon: const Icon(Icons.check_rounded),
+                      label: Text(
+                        isAr ? 'خذيتو' : (isTaken ? 'Pris ✓' : 'Pris'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    );
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        listenBtn,
-                        const SizedBox(height: 10),
-                        takenBtn,
+                        Row(
+                          children: <Widget>[
+                            MedicationFormIcon(formIconKey: med.formIconKey, taken: isTaken, size: 48),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    '${med.name} • $timeLabel',
+                                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                                  ),
+                                  if (med.dosageNote != null && med.dosageNote!.isNotEmpty)
+                                    Text(med.dosageNote!, style: TextStyle(color: AmanPalette.light.textSecondary, fontSize: 15)),
+                                  if (med.optionalNote != null && med.optionalNote!.isNotEmpty)
+                                    Text(
+                                      med.optionalNote!,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_statusMsg != null) ...<Widget>[
+                          const SizedBox(height: 6),
+                          Text(
+                            _statusMsg!,
+                            style: TextStyle(
+                              color: AmanPalette.light.checkinSuccess,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        if (stackVertically)
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              listenBtn,
+                              const SizedBox(height: 10),
+                              takenBtn,
+                            ],
+                          )
+                        else
+                          Row(
+                            children: <Widget>[
+                              Expanded(child: listenBtn),
+                              const SizedBox(width: 10),
+                              Expanded(child: takenBtn),
+                            ],
+                          ),
+                        if (!isTaken && _nextDose != null && _nextDose!.snoozeCount < 2) ...<Widget>[
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                foregroundColor: AmanPalette.light.warningAmber,
+                                minimumSize: const Size(48, 48),
+                              ),
+                              onPressed: _snooze,
+                              icon: const Icon(Icons.snooze_rounded, size: 18),
+                              label: Text(
+                                'Reporter ${med.snoozeMinutes} min (${_nextDose!.snoozeCount}/2)',
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     );
-                  }
-                  return Row(
-                    children: <Widget>[
-                      Expanded(child: listenBtn),
-                      const SizedBox(width: 10),
-                      Expanded(child: takenBtn),
-                    ],
-                  );
-                },
-              ),
-              if (!isTaken && _nextDose != null && _nextDose!.snoozeCount < 2) ...<Widget>[
-                const SizedBox(height: 6),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: AmanPalette.light.warningAmber, minimumSize: const Size(48, 48)),
-                    onPressed: _snooze,
-                    icon: const Icon(Icons.snooze_rounded, size: 18),
-                    label: Text('Reporter 10 min (${_nextDose!.snoozeCount}/2)', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ),
+                  },
                 ),
               ],
             ],

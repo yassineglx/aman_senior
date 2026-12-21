@@ -4,7 +4,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aman_senior/core/session/session_and_api_engine.dart';
 import 'package:aman_senior/core/voice_a11y/voice_and_a11y_engine.dart';
 import 'package:aman_senior/design_system/aman_theme.dart';
+import 'package:aman_senior/features/medications_doses/schedule_repository.dart';
 import 'package:aman_senior/features/voice_assistant/senior_voice_sheet.dart';
+
+class _VoiceScheduleRepo implements ScheduleRepository {
+  _VoiceScheduleRepo(this.meds);
+  final List<MedicationModel> meds;
+  @override
+  Future<ScheduleSnapshot> fetchSnapshot(AuthSessionState session, String seniorId) async =>
+      ScheduleSnapshot(medications: meds, doses: const <DoseEventModel>[], appointments: const <AppointmentModel>[]);
+  @override
+  Future<List<MedicationModel>> fetchMedications(AuthSessionState session, String seniorId) async => meds;
+  @override
+  Future<List<AppointmentModel>> fetchAppointments(AuthSessionState session, String seniorId) async => const <AppointmentModel>[];
+  @override
+  Future<MedicationModel> createMedication(AuthSessionState session, String seniorId, MedicationUpsertInput input) async => throw UnimplementedError();
+  @override
+  Future<MedicationModel> updateMedication(AuthSessionState session, String medicationId, MedicationUpsertInput input, {int? expectedVersion}) async => throw UnimplementedError();
+  @override
+  Future<void> deleteMedication(AuthSessionState session, String medicationId) async {}
+  @override
+  Future<AppointmentModel> createAppointment(AuthSessionState session, String seniorId, AppointmentUpsertInput input) async => throw UnimplementedError();
+  @override
+  Future<AppointmentModel> updateAppointment(AuthSessionState session, String appointmentId, AppointmentUpsertInput input, {int? expectedVersion}) async => throw UnimplementedError();
+  @override
+  Future<void> cancelAppointment(AuthSessionState session, String appointmentId) async {}
+  @override
+  Future<DoseEventModel> markTaken(AuthSessionState session, DoseEventModel dose) async => dose;
+  @override
+  Future<DoseEventModel> snooze(AuthSessionState session, DoseEventModel dose) async => dose;
+}
 
 void main() {
   test('VoiceAndA11yEngine parses all 4 intents across FR, AR, and Moroccan Darija offline', () {
@@ -22,7 +51,7 @@ void main() {
     expect(call.contactQuery, 'يوسف');
   });
 
-  testWidgets('SeniorVoiceSheet answers Darija medication query offline in RTL', (WidgetTester tester) async {
+  testWidgets('SeniorVoiceSheet answers Darija medication query using live schedule in RTL', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -30,7 +59,25 @@ void main() {
 
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
-        authSessionStateProvider.overrideWith((Ref ref) => const AuthSessionState.unauthenticated()),
+        authSessionStateProvider.overrideWith(
+          (Ref ref) => const AuthSessionState(
+            isAuthenticated: true,
+            userId: 's-1',
+            fullName: 'Hajj Ahmed',
+            role: AppUserRole.senior,
+            accessToken: 'tok',
+          ),
+        ),
+        scheduleRepositoryProvider.overrideWithValue(
+          _VoiceScheduleRepo(const <MedicationModel>[
+            MedicationModel(
+              id: 'm-1',
+              name: 'Metformine 500mg',
+              formIconKey: 'TABLET_ROUND',
+              timesOfDay: <String>['13:00'],
+            ),
+          ]),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -50,6 +97,7 @@ void main() {
 
     await tester.tap(find.text('شنو هو الدوا الجاي ديالي؟'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Simvastatine'), findsOneWidget);
+    expect(find.textContaining('Metformine 500mg'), findsOneWidget);
+    expect(find.textContaining('13:00'), findsOneWidget);
   });
 }

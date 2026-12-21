@@ -1,9 +1,43 @@
 import 'package:aman_senior/core/alarms/casablanca_schedule_calculator.dart';
+import 'package:aman_senior/core/session/session_and_api_engine.dart';
+import 'package:aman_senior/design_system/aman_theme.dart';
 import 'package:aman_senior/design_system/medication_form_icon.dart';
+import 'package:aman_senior/features/medications_doses/next_medication_slot.dart';
 import 'package:aman_senior/features/medications_doses/schedule_repository.dart';
+import 'package:aman_senior/features/medications_doses/senior_medications_list_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/timezone.dart' as tz;
+
+class _StubScheduleRepo implements ScheduleRepository {
+  _StubScheduleRepo({this.meds = const <MedicationModel>[]});
+  final List<MedicationModel> meds;
+
+  @override
+  Future<ScheduleSnapshot> fetchSnapshot(AuthSessionState session, String seniorId) async =>
+      ScheduleSnapshot(medications: meds, doses: const <DoseEventModel>[], appointments: const <AppointmentModel>[]);
+  @override
+  Future<List<MedicationModel>> fetchMedications(AuthSessionState session, String seniorId) async => meds;
+  @override
+  Future<List<AppointmentModel>> fetchAppointments(AuthSessionState session, String seniorId) async => const <AppointmentModel>[];
+  @override
+  Future<MedicationModel> createMedication(AuthSessionState session, String seniorId, MedicationUpsertInput input) async => meds.first;
+  @override
+  Future<MedicationModel> updateMedication(AuthSessionState session, String medicationId, MedicationUpsertInput input, {int? expectedVersion}) async => meds.first;
+  @override
+  Future<void> deleteMedication(AuthSessionState session, String medicationId) async {}
+  @override
+  Future<AppointmentModel> createAppointment(AuthSessionState session, String seniorId, AppointmentUpsertInput input) async => throw UnimplementedError();
+  @override
+  Future<AppointmentModel> updateAppointment(AuthSessionState session, String appointmentId, AppointmentUpsertInput input, {int? expectedVersion}) async => throw UnimplementedError();
+  @override
+  Future<void> cancelAppointment(AuthSessionState session, String appointmentId) async {}
+  @override
+  Future<DoseEventModel> markTaken(AuthSessionState session, DoseEventModel dose) async => dose;
+  @override
+  Future<DoseEventModel> snooze(AuthSessionState session, DoseEventModel dose) async => dose;
+}
 
 void main() {
   test('CasablancaScheduleCalculator keeps exact 08:00 wall-clock hour across 2027 Ramadan UTC+1 <-> UTC+0 shifts', () {
@@ -97,5 +131,75 @@ void main() {
     );
     expect(apptInput.toCreateJson()['motif'], equals('Cardiologie'));
     expect(apptInput.toUpdateJson(expectedVersion: 2)['expectedVersion'], equals(2));
+  });
+
+  testWidgets('NextMedicationSlotCard renders honest empty state (zero hardcoded Simvastatine)', (WidgetTester tester) async {
+    const AuthSessionState senior = AuthSessionState(
+      isAuthenticated: true,
+      userId: 's-empty',
+      fullName: 'Nouveau Senior',
+      role: AppUserRole.senior,
+      accessToken: 'tok',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          authSessionStateProvider.overrideWith((Ref ref) => senior),
+          scheduleRepositoryProvider.overrideWithValue(_StubScheduleRepo()),
+        ],
+        child: MaterialApp(
+          theme: AmanTheme.build(AmanThemeVariant.light, locale: const Locale('fr')),
+          home: const Scaffold(body: NextMedicationSlotCard()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Simvastatine'), findsNothing);
+    expect(find.textContaining('Aucun médicament'), findsOneWidget);
+  });
+
+  testWidgets('SeniorMedicationsListScreen opens medication detail sheet with caregiver instructions and TTS button', (WidgetTester tester) async {
+    const AuthSessionState senior = AuthSessionState(
+      isAuthenticated: true,
+      userId: 's-1',
+      fullName: 'Hajj Ahmed',
+      role: AppUserRole.senior,
+      accessToken: 'tok',
+    );
+    final _StubScheduleRepo repo = _StubScheduleRepo(
+      meds: const <MedicationModel>[
+        MedicationModel(
+          id: 'm-1',
+          name: 'Metformine',
+          dosageNote: '500 mg',
+          optionalNote: 'Prendre au milieu du repas avec un grand verre d’eau.',
+          formIconKey: 'CAPSULE',
+          timesOfDay: <String>['08:00', '20:00'],
+          startDate: '2026-12-21',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          authSessionStateProvider.overrideWith((Ref ref) => senior),
+          scheduleRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: MaterialApp(
+          theme: AmanTheme.build(AmanThemeVariant.light, locale: const Locale('fr')),
+          home: const SeniorMedicationsListScreen(seniorId: 's-1'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Metformine'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Prendre au milieu du repas'), findsAtLeastNWidgets(1));
+    expect(find.text('Instructions d’utilisation :'), findsOneWidget);
+    expect(find.byKey(const Key('med_detail_listen_button')), findsOneWidget);
   });
 }
