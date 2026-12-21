@@ -33,6 +33,19 @@ class CasablancaScheduleCalculator {
     return slots;
   }
 
+  static DateTime resolveLocalWallClockToUtc({
+    required int year,
+    required int month,
+    required int day,
+    required int hour,
+    required int minute,
+    String timeZoneName = 'Africa/Casablanca',
+  }) {
+    ensureInitialized();
+    final tz.Location location = tz.getLocation(timeZoneName);
+    return tz.TZDateTime(location, year, month, day, hour, minute).toUtc();
+  }
+
   static tz.TZDateTime toLocalWallClock(DateTime utcInstant, {String timeZoneName = 'Africa/Casablanca'}) {
     ensureInitialized();
     return tz.TZDateTime.from(utcInstant.toUtc(), tz.getLocation(timeZoneName));

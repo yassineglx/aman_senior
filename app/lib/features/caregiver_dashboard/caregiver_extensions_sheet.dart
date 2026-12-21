@@ -6,9 +6,16 @@ import '../../design_system/aman_theme.dart';
 
 /// Caregiver Pause Mode sheet (RF-3.4), PIN Reset Approval card (RF-1.5), and LWW Conflict drawer (RF-2.6).
 class PauseModeSheet extends ConsumerStatefulWidget {
-  const PauseModeSheet({super.key, required this.seniorId});
+  const PauseModeSheet({
+    super.key,
+    required this.seniorId,
+    this.isCurrentlyPaused = false,
+    this.onUpdated,
+  });
 
   final String seniorId;
+  final bool isCurrentlyPaused;
+  final VoidCallback? onUpdated;
 
   @override
   ConsumerState<PauseModeSheet> createState() => _PauseModeSheetState();
@@ -44,6 +51,33 @@ class _PauseModeSheetState extends ConsumerState<PauseModeSheet> {
       );
       if (mounted) {
         setState(() => _status = 'Mode Pause activé pour $_days jours ✓');
+        widget.onUpdated?.call();
+      }
+    } catch (_) {
+      if (mounted) setState(() => _status = 'Droits insuffisants ou erreur réseau.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _endPause() async {
+    setState(() => _saving = true);
+    final AuthSessionState session = ref.read(authSessionStateProvider);
+    final SessionAndApiEngine api = ref.read(sessionAndApiEngineProvider);
+    try {
+      await api.dio.put<Map<String, dynamic>>(
+        '/api/v1/seniors/${widget.seniorId}/wellbeing-settings',
+        data: <String, Object?>{
+          'seniorId': widget.seniorId,
+          'pauseStart': null,
+          'pauseEnd': null,
+          'pauseReason': null,
+        },
+        options: api.authHeaders(session.accessToken),
+      );
+      if (mounted) {
+        setState(() => _status = 'Mode Pause terminé ✓');
+        widget.onUpdated?.call();
       }
     } catch (_) {
       if (mounted) setState(() => _status = 'Droits insuffisants ou erreur réseau.');
@@ -93,6 +127,15 @@ class _PauseModeSheetState extends ConsumerState<PauseModeSheet> {
             icon: const Icon(Icons.pause_circle_outline_rounded),
             label: const Text('Activer la pause'),
           ),
+          if (widget.isCurrentlyPaused) ...<Widget>[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: _saving ? null : _endPause,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: const Text('Reprendre le suivi normal'),
+            ),
+          ],
           if (_status != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(_status!, style: TextStyle(color: AmanPalette.light.checkinSuccess, fontWeight: FontWeight.w700)),
