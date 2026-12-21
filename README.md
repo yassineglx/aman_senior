@@ -137,9 +137,16 @@ flutter run -d chrome
 # Or run on Android Emulator / iOS Simulator
 flutter run
 
-# Or run on a Physical Phone connected over the same Wi-Fi LAN:
-flutter run --dart-define=API_BASE_URL=http://<YOUR_COMPUTER_LAN_IP>:8080
+# Or run on a Physical Phone connected over USB (auto-detected by the launcher!):
+node scripts/start-aman.mjs                 # Auto-builds & launches on connected Android phone via USB
+node scripts/start-aman.mjs --phone=wifi    # Builds APK targeting your PC's Wi-Fi LAN IP (unplugged testing)
+node scripts/start-aman.mjs --no-phone      # Starts Web + Backend only
+
+# Or run Flutter directly against your PC LAN IP:
+flutter run --dart-define=API_BASE_URL=http://<YOUR_COMPUTER_LAN_IP>:3000
 ```
+
+> **Caregiver Medication & Appointment Management:** Authorized relatives (`canEditReminders = true`) can open **Médicaments & RDV** from the Caregiver overview to describe medications in full (dosage, encrypted usage instructions `optionalNote`, all 7 visual pill/device icons, multi-time & weekday schedules, start/end dates, grace/snooze settings, edit/archive, and LWW conflict history) as well as schedule medical appointments with Casablanca local wall-clock pickers. Seniors can tap any medication to read or listen (`TTS`) to their caregiver's instructions.
 
 ### Option B — Backend Native Hot-Reload Mode (For Backend Development)
 
