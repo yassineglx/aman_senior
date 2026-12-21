@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/session/session_and_api_engine.dart';
 import '../../design_system/aman_theme.dart';
 import '../../design_system/senior_action_card_button.dart';
@@ -96,6 +98,20 @@ class _PairingHubScreenState extends ConsumerState<PairingHubScreen> {
                 padding: const EdgeInsetsDirectional.all(18),
                 child: Column(
                   children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: QrImageView(
+                        key: const Key('pairing_qr_code'),
+                        data: _createdInvite!.qrPayload,
+                        size: 200,
+                        backgroundColor: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Text(
                       _createdInvite!.code,
                       style: TextStyle(
@@ -105,8 +121,18 @@ class _PairingHubScreenState extends ConsumerState<PairingHubScreen> {
                         color: AmanPalette.light.brandPrimary,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(_createdInvite!.qrPayload, style: const TextStyle(fontSize: 13)),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(160, 48)),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: _createdInvite!.code));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Code ${_createdInvite!.code} copié ✓')),
+                        );
+                      },
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text('Copier le code'),
+                    ),
                   ],
                 ),
               ),

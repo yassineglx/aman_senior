@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/session/session_and_api_engine.dart';
 import '../../core/storage_sync/sync_and_storage_engine.dart';
 
@@ -209,15 +211,29 @@ class AssistanceRepository {
   }
 }
 
-void triggerContactLinkFeedback(
+Future<void> triggerContactLinkFeedback(
   BuildContext context, {
   required String actionLabel,
   required String uri,
-}) {
-  Clipboard.setData(ClipboardData(text: uri));
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('$actionLabel : $uri (copié)')),
-  );
+}) async {
+  final Uri? parsed = Uri.tryParse(uri);
+  bool launched = false;
+  if (parsed != null) {
+    try {
+      launched = await launchUrl(parsed, mode: LaunchMode.externalApplication)
+          .timeout(const Duration(milliseconds: 800));
+    } catch (_) {
+      launched = false;
+    }
+  }
+  if (!launched) {
+    unawaited(Clipboard.setData(ClipboardData(text: uri)));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$actionLabel : $uri (copié)')),
+      );
+    }
+  }
 }
 
 final Provider<AssistanceRepository> assistanceRepositoryProvider = Provider<AssistanceRepository>(

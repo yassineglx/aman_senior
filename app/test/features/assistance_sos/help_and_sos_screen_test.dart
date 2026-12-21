@@ -6,7 +6,34 @@ import 'package:aman_senior/core/storage_sync/sync_and_storage_engine.dart';
 import 'package:aman_senior/design_system/aman_theme.dart';
 import 'package:aman_senior/features/assistance_sos/assistance_repository.dart';
 import 'package:aman_senior/features/assistance_sos/help_request_screen.dart';
+import 'package:aman_senior/features/pairing_permissions/pairing_hub_screen.dart';
+import 'package:aman_senior/features/pairing_permissions/pairing_repository.dart';
 import 'package:aman_senior/design_system/non_medical_disclaimer_card.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+class _FakePairingRepository implements PairingRepository {
+  @override
+  Future<List<CareLinkModel>> listLinks(AuthSessionState session) async => const <CareLinkModel>[];
+
+  @override
+  Future<InvitationModel> createInvitation(AuthSessionState session) async {
+    return const InvitationModel(
+      invitationId: 'inv-1',
+      code: 'ABCD-EFGH',
+      qrPayload: 'amansenior://invite?code=ABCDEFGH',
+      expiresAt: '2026-12-22T12:00:00Z',
+    );
+  }
+
+  @override
+  Future<CareLinkModel> acceptInvitation(AuthSessionState session, String code) => throw UnimplementedError();
+  @override
+  Future<CareLinkModel> confirmLink(AuthSessionState session, String linkId, {required bool accept}) => throw UnimplementedError();
+  @override
+  Future<CareLinkModel> updatePermissions(AuthSessionState session, String linkId, CarePermissionsMatrix permissions) => throw UnimplementedError();
+  @override
+  Future<void> revokeLink(AuthSessionState session, String linkId) async {}
+}
 
 class _FakeAssistanceRepository extends AssistanceRepository {
   _FakeAssistanceRepository() : super(SessionAndApiEngine(), InMemoryOutboxSyncEngine());
@@ -102,6 +129,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Youssef Bennani'), findsOneWidget);
+      await tester.tap(find.text('Appeler'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.textContaining('tel:+212611111111'), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(find.byType(HelpRequestScreen))).clearSnackBars();
+      await tester.pumpAndSettle();
+
       await tester.ensureVisible(find.byKey(const Key('help_card_GROCERIES')));
       await tester.tap(find.byKey(const Key('help_card_GROCERIES')));
       await tester.pumpAndSettle();
@@ -121,4 +155,33 @@ void main() {
       expect(fake.canceled, isTrue);
     },
   );
+
+  testWidgets('PairingHubScreen renders scannable QrImageView after generating invite code', (WidgetTester tester) async {
+    const AuthSessionState senior = AuthSessionState(
+      isAuthenticated: true,
+      userId: 'senior-1',
+      fullName: 'Hajj Ahmed',
+      role: AppUserRole.senior,
+      accessToken: 'jwt',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          authSessionStateProvider.overrideWith((Ref ref) => senior),
+          pairingRepositoryProvider.overrideWithValue(_FakePairingRepository()),
+        ],
+        child: MaterialApp(
+          theme: AmanTheme.build(AmanThemeVariant.light, locale: const Locale('fr')),
+          home: const PairingHubScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("Générer un code d'invitation (24h)"));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('pairing_qr_code')), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
+  });
 }

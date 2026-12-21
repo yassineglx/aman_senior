@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -44,8 +45,8 @@ class SeniorActionCardButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           onTap: isLoading || onPressed == null
               ? null
-              : () async {
-                  await HapticFeedback.mediumImpact();
+              : () {
+                  unawaited(HapticFeedback.mediumImpact());
                   onPressed!();
                 },
           child: Container(
