@@ -79,9 +79,19 @@ class DefaultScheduleFacade implements ScheduleFacade {
                     row.put("id", dto.id());
                     row.put("name", dto.name());
                     row.put("dosageNote", dto.dosageNote());
+                    row.put("optionalNote", dto.optionalNote());
                     row.put("formIconKey", dto.formIconKey());
+                    row.put("frequencyType", dto.frequencyType());
+                    row.put("daysOfWeek", dto.daysOfWeek());
+                    row.put("intervalHours", dto.intervalHours());
                     row.put("timesOfDay", dto.timesOfDay());
+                    row.put("startDate", dto.startDate() == null ? null : dto.startDate().toString());
+                    row.put("endDate", dto.endDate() == null ? null : dto.endDate().toString());
+                    row.put("graceMinutes", dto.graceMinutes());
+                    row.put("snoozeMinutes", dto.snoozeMinutes());
+                    row.put("notifyCaregiversOnMissed", dto.notifyCaregiversOnMissed());
                     row.put("lastModifiedByCaregiver", dto.lastModifiedByCaregiver());
+                    row.put("version", dto.version());
                     return row;
                 }).toList();
     }

@@ -96,17 +96,21 @@ class MoroccanSyntheticDataSeeder implements ApplicationRunner {
         UUID med1 = UUID.fromString("01950000-0000-7000-8000-000000000101");
         UUID med2 = UUID.fromString("01950000-0000-7000-8000-000000000102");
         String medSql = """
-                INSERT INTO medications (id, senior_id, name_enc, dosage_note_enc, form_icon_key,
+                INSERT INTO medications (id, senior_id, name_enc, dosage_note_enc, optional_note_enc, form_icon_key,
                     frequency_type, times_of_day_json, start_date, grace_minutes, snooze_minutes,
                     ringtone_key, notify_caregivers_on_missed, active, last_modified_by_caregiver,
                     version, created_by, updated_by, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, 'DAILY', ?, ?, 60, 10, 'classic_bell', true, true, false, 1, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, 'DAILY', ?, ?, 60, 10, 'classic_bell', true, true, false, 1, ?, ?, ?, ?)
                 """;
         jdbcTemplate.update(medSql, med1, SENIOR_AHMED, converter.convertToDatabaseColumn("Simvastatine"),
-                converter.convertToDatabaseColumn("5 mg — Après le repas"), "TABLET_ROUND",
+                converter.convertToDatabaseColumn("5 mg — Après le repas"),
+                converter.convertToDatabaseColumn("Prendre avec un grand verre d'eau après le repas. Éviter le jus de pamplemousse."),
+                "TABLET_ROUND",
                 "[\"08:00\",\"20:00\"]", today.minusDays(1), SENIOR_AHMED, SENIOR_AHMED, ts, ts);
         jdbcTemplate.update(medSql, med2, SENIOR_AHMED, converter.convertToDatabaseColumn("Salbutamol Inhalateur"),
-                converter.convertToDatabaseColumn("2 bouffées si besoin"), "INHALER",
+                converter.convertToDatabaseColumn("2 bouffées si besoin"),
+                converter.convertToDatabaseColumn("Bien agiter avant chaque inhalation, puis rincer la bouche à l'eau claire."),
+                "INHALER",
                 "[\"12:00\"]", today.minusDays(1), SENIOR_AHMED, SENIOR_AHMED, ts, ts);
         scheduleFacade.materializeWindow(med1, today, 7);
         scheduleFacade.materializeWindow(med2, today, 7);

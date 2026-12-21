@@ -135,11 +135,14 @@ class CaregiverMaskingAndSafetyAlertTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "name", "UltraSecretMedName",
+                                "dosageNote", "5 mg — 1 comprimé",
+                                "optionalNote", "Prendre après le repas avec un verre d'eau",
                                 "formIconKey", "CAPSULE",
                                 "frequencyType", "DAILY",
                                 "timesOfDay", List.of("00:05"),
                                 "startDate", today.minusDays(1).toString(),
                                 "graceMinutes", 15,
+                                "snoozeMinutes", 10,
                                 "notifyCaregiversOnMissed", true
                         ))))
                 .andExpect(status().isCreated())
@@ -181,7 +184,21 @@ class CaregiverMaskingAndSafetyAlertTest {
                 .andReturn();
         assertThat(kOv.getResponse().getContentAsString())
                 .doesNotContain("UltraSecretMedName")
+                .doesNotContain("Prendre après le repas")
                 .doesNotContain("MISSED_DOSE");
+
+        // Youssef overview: receives full encrypted medication description & schedule metadata (canViewMedications = true)
+        mockMvc.perform(get("/api/v1/caregiver/seniors/" + senior.id() + "/overview")
+                        .header("Authorization", "Bearer " + youssefTok))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.upcomingMedications[0].name").value("UltraSecretMedName"))
+                .andExpect(jsonPath("$.upcomingMedications[0].optionalNote").value("Prendre après le repas avec un verre d'eau"))
+                .andExpect(jsonPath("$.upcomingMedications[0].frequencyType").value("DAILY"))
+                .andExpect(jsonPath("$.upcomingMedications[0].startDate").value(today.minusDays(1).toString()))
+                .andExpect(jsonPath("$.upcomingMedications[0].graceMinutes").value(15))
+                .andExpect(jsonPath("$.upcomingMedications[0].snoozeMinutes").value(10))
+                .andExpect(jsonPath("$.upcomingMedications[0].notifyCaregiversOnMissed").value(true))
+                .andExpect(jsonPath("$.upcomingMedications[0].version").value(1));
 
         // Khadija notifications: ZERO MISSED_DOSE rows!
         String kNotifs = mockMvc.perform(get("/api/v1/notifications")
